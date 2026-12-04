@@ -1,0 +1,29 @@
+{
+    "advertisement": {
+        "interstitial": {
+            "placements": [
+                { "id": "arena_switch" }
+            ]
+        },
+        "rewarded": {
+            "placements": [
+                { "id": "second_chance" },
+                { "id": "lure_boost" }
+            ]
+        }
+    },
+    "leaderboards": [
+        { "id": "catch_points", "isMain": true }
+    ],
+    "saas": {
+        "publicToken": "REPLACE_WITH_SAAS_PUBLIC_TOKEN",
+        "leaderboards": {
+            "platforms": ["playgama", "qa_tool"]
+        }
+    },
+    "social": {
+        "shares": [
+            { "id": "rare_catch", "text": "I caught a rare cosmic pet in Nova Catchers! Can you beat my catch points?" }
+        ]
+    }
+}
