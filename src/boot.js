@@ -2,12 +2,17 @@ import { PreloadScene } from './scenes/PreloadScene.js';
 import { createPlatform } from './platform/platform.js';
 import { setLang } from './i18n.js';
 import { GameState } from './state/GameState.js';
+import { createSound } from './audio/sound.js';
 
 async function start() {
   // Never throws: falls back to an in-memory platform if the Bridge is missing or fails.
   const platform = await createPlatform(window.bridge ?? null);
   setLang(platform.language);
   const state = await GameState.load(platform);
+  // Unlocks on the first pointer/key input; follows platform audio + pause state.
+  const sound = createSound(platform, state.save);
+  window.__sound = sound; // debug/QA hooks (headless verification of pause/mute)
+  window.__platform = platform;
 
   new Phaser.Game({
     // ?canvas forces the Canvas renderer (QA: the art must not depend on WebGL).
@@ -20,6 +25,7 @@ async function start() {
       preBoot: (game) => {
         game.registry.set('platform', platform);
         game.registry.set('state', state);
+        game.registry.set('sound', sound);
       },
     },
   });

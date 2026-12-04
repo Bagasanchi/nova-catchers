@@ -2,7 +2,8 @@ import { PETS } from '../data/pets.js';
 import { ARENAS } from '../data/arenas.js';
 import { generatePetTexture, petTextureKey, PET_TEX_SIZE } from '../art/petArt.js';
 import { generateArenaTexture, arenaTextureKey, ARENA_TEX_SIZE } from '../art/arenaArt.js';
-import { layout, neonText, panel, FONT, hex } from '../ui/widgets.js';
+import { SFX_NAMES, MUSIC_IDS } from '../audio/sound.js';
+import { layout, neonText, panel, neonButton, FONT, hex } from '../ui/widgets.js';
 import { t } from '../i18n.js';
 
 const TITLE = 'Nova Catchers'; // brand name, like pet names it is a proper noun and stays English
@@ -197,9 +198,22 @@ export class PreloadScene extends Phaser.Scene {
     });
     y += Math.ceil(ARENAS.length / tCols) * (tw + gap) + gap;
 
-    // ---- [TASK 11] SFX TEST BUTTONS GO HERE ------------------------------------------------
-    // Task 11 adds one neonButton per sound effect in this spot (advance `y` past them).
-    // ----------------------------------------------------------------------------------------
+    // Audio test buttons: one per sfx, plus music (menu, each arena, stop).
+    const sound = this.registry.get('sound');
+    const bw = Math.min(150, (innerW - gap * 2) / 3);
+    const bh = 36;
+    const perRow = Math.max(1, Math.floor((innerW + gap) / (bw + gap)));
+    const buttons = [
+      ...SFX_NAMES.map((n) => [n, 0x2bd4ff, () => sound?.play(n)]),
+      ...MUSIC_IDS.map((id) => [`music: ${id}`, 0xffd23f, () => sound?.startMusic(id)]),
+      ['music: stop', 0xff2bd6, () => sound?.stopMusic()],
+    ];
+    buttons.forEach(([label, color, onClick], i) => {
+      const rowW = Math.min(perRow, buttons.length - Math.floor(i / perRow) * perRow) * (bw + gap) - gap;
+      const x = L.cx - rowW / 2 + (i % perRow) * (bw + gap) + bw / 2;
+      add(neonButton(this, x, y + Math.floor(i / perRow) * (bh + gap) + bh / 2, label, { color, width: bw, height: bh, onClick }));
+    });
+    y += Math.ceil(buttons.length / perRow) * (bh + gap) + gap;
 
     // One section per arena: 8 normal pets then their 8 glitched twins.
     const cols = Math.max(4, Math.floor(innerW / 118));
