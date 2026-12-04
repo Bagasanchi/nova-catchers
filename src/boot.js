@@ -1,4 +1,5 @@
 import { PreloadScene } from './scenes/PreloadScene.js';
+import { ArenaScene } from './scenes/ArenaScene.js';
 import { createPlatform } from './platform/platform.js';
 import { setLang } from './i18n.js';
 import { GameState } from './state/GameState.js';
@@ -14,12 +15,12 @@ async function start() {
   window.__sound = sound; // debug/QA hooks (headless verification of pause/mute)
   window.__platform = platform;
 
-  new Phaser.Game({
+  const game = new Phaser.Game({
     // ?canvas forces the Canvas renderer (QA: the art must not depend on WebGL).
     type: new URLSearchParams(window.location.search).has('canvas') ? Phaser.CANVAS : Phaser.AUTO,
     backgroundColor: '#07051a',
     scale: { mode: Phaser.Scale.RESIZE, parent: 'app', width: '100%', height: '100%' },
-    scene: [PreloadScene],
+    scene: [PreloadScene, ArenaScene],
     callbacks: {
       // Runs before any scene, so scenes can rely on the registry entries.
       preBoot: (game) => {
@@ -29,6 +30,7 @@ async function start() {
       },
     },
   });
+  if (new URLSearchParams(window.location.search).has('debug')) window.__game = game; // QA only
 }
 
 start();

@@ -46,6 +46,7 @@ export const STRINGS = {
     hold_to_pull: 'Hold to pull',
     no_leaderboard: "Leaderboard isn't available here",
     tutorial_throw: 'Drag back and release to throw your net!',
+    species_count: 'Species {n}/{total}',
     tutorial_struggle: 'Hold to push the marker right — keep it in the zone!',
   },
   ru: {
@@ -92,6 +93,7 @@ export const STRINGS = {
     hold_to_pull: 'Удерживай, чтобы тянуть',
     no_leaderboard: 'Рейтинг здесь недоступен',
     tutorial_throw: 'Оттяни назад и отпусти, чтобы бросить сеть!',
+    species_count: 'Виды {n}/{total}',
     tutorial_struggle: 'Удерживай, чтобы двигать маркер вправо — держи его в зоне!',
   },
   es: {
@@ -138,6 +140,7 @@ export const STRINGS = {
     hold_to_pull: 'Mantén para tirar',
     no_leaderboard: 'La clasificación no está disponible aquí',
     tutorial_throw: '¡Arrastra hacia atrás y suelta para lanzar la red!',
+    species_count: 'Especies {n}/{total}',
     tutorial_struggle: 'Mantén pulsado para mover el marcador a la derecha. ¡No salgas de la zona!',
   },
   pt: {
@@ -184,6 +187,7 @@ export const STRINGS = {
     hold_to_pull: 'Segure para puxar',
     no_leaderboard: 'O ranking não está disponível aqui',
     tutorial_throw: 'Arraste para trás e solte para lançar a rede!',
+    species_count: 'Espécies {n}/{total}',
     tutorial_struggle: 'Segure para empurrar o marcador para a direita. Mantenha-o na zona!',
   },
   tr: {
@@ -230,6 +234,7 @@ export const STRINGS = {
     hold_to_pull: 'Çekmek için basılı tut',
     no_leaderboard: 'Sıralama burada kullanılamıyor',
     tutorial_throw: 'Geriye çekip bırak, ağını fırlat!',
+    species_count: 'Türler {n}/{total}',
     tutorial_struggle: 'İşaretçiyi sağa itmek için basılı tut. Bölgede kalmaya çalış!',
   },
 };
