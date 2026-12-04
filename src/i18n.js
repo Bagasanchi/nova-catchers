@@ -3,6 +3,8 @@
 
 export const STRINGS = {
   en: {
+    loading: 'Loading…',
+    loading_complete: 'Loading complete',
     play: 'Play',
     collection: 'Collection',
     upgrades: 'Upgrades',
@@ -47,6 +49,8 @@ export const STRINGS = {
     tutorial_struggle: 'Hold to push the marker right — keep it in the zone!',
   },
   ru: {
+    loading: 'Загрузка…',
+    loading_complete: 'Загрузка завершена',
     play: 'Играть',
     collection: 'Коллекция',
     upgrades: 'Улучшения',
@@ -91,6 +95,8 @@ export const STRINGS = {
     tutorial_struggle: 'Удерживай, чтобы двигать маркер вправо — держи его в зоне!',
   },
   es: {
+    loading: 'Cargando…',
+    loading_complete: 'Carga completa',
     play: 'Jugar',
     collection: 'Colección',
     upgrades: 'Mejoras',
@@ -135,6 +141,8 @@ export const STRINGS = {
     tutorial_struggle: 'Mantén pulsado para mover el marcador a la derecha. ¡No salgas de la zona!',
   },
   pt: {
+    loading: 'Carregando…',
+    loading_complete: 'Carregamento concluído',
     play: 'Jogar',
     collection: 'Coleção',
     upgrades: 'Melhorias',
@@ -179,6 +187,8 @@ export const STRINGS = {
     tutorial_struggle: 'Segure para empurrar o marcador para a direita. Mantenha-o na zona!',
   },
   tr: {
+    loading: 'Yükleniyor…',
+    loading_complete: 'Yükleme tamamlandı',
     play: 'Oyna',
     collection: 'Koleksiyon',
     upgrades: 'Geliştirmeler',

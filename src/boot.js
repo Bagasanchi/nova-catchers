@@ -10,7 +10,8 @@ async function start() {
   const state = await GameState.load(platform);
 
   new Phaser.Game({
-    type: Phaser.AUTO,
+    // ?canvas forces the Canvas renderer (QA: the art must not depend on WebGL).
+    type: new URLSearchParams(window.location.search).has('canvas') ? Phaser.CANVAS : Phaser.AUTO,
     backgroundColor: '#07051a',
     scale: { mode: Phaser.Scale.RESIZE, parent: 'app', width: '100%', height: '100%' },
     scene: [PreloadScene],
