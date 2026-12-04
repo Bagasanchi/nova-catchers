@@ -1,10 +1,12 @@
 import { PreloadScene } from './scenes/PreloadScene.js';
 import { createPlatform } from './platform/platform.js';
+import { setLang } from './i18n.js';
 import { GameState } from './state/GameState.js';
 
 async function start() {
   // Never throws: falls back to an in-memory platform if the Bridge is missing or fails.
   const platform = await createPlatform(window.bridge ?? null);
+  setLang(platform.language);
   const state = await GameState.load(platform);
 
   new Phaser.Game({
