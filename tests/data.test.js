@@ -10,6 +10,7 @@ const BODIES = ['orb', 'flame', 'wisp', 'serpent', 'critter', 'bird', 'crystal',
 test('four arenas with expected ids and indexes', () => {
   assert.deepEqual(ARENAS.map((a) => a.id), ['ember', 'tide', 'storm', 'void']);
   ARENAS.forEach((a, i) => assert.equal(a.index, i));
+  ARENAS.forEach((a) => assert.equal(a.nameKey, 'arena_' + a.id));
   assert.equal(ARENAS[0].colors.primary, 0xff6a2b);
   assert.equal(ARENAS[3].colors.secondary, 0xff3bd4);
 });
