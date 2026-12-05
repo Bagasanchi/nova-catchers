@@ -10,12 +10,17 @@ const TITLE = 'Nova Catchers'; // brand name, like pet names it is a proper noun
 const FRAME_BUDGET_MS = 12; // generation work per frame, so the progress bar keeps moving
 const RARITY_COLOR = { common: 0xb8c4d6, rare: 0x4fc3ff, epic: 0xc77dff, legendary: 0xffd23f };
 
+const ENGINE_PCT = 8; // boot.js reported 0..8 % while the Bridge initialized and Phaser loaded
+const AUDIO_WEIGHT = 0.3; // share of the bar for fetching the audio files (textures get the rest)
+
 /**
- * Generates every procedural texture (arena backgrounds, then pets in small batches across frames),
- * reporting progress to the platform, then routes:
- *   ?gallery        -> visual QA grid of all pet textures + arena thumbnails (stays in this scene)
- *   ?arena=<id>     -> 'Arena' scene with { arenaId } if registered
- *   otherwise       -> 'Home' if registered, else a simple "loading complete" placeholder.
+ * Generates every procedural texture (arena backgrounds, then pets in small batches across frames) while the
+ * audio files download, reporting combined progress to the platform, then routes:
+ *   ?debug&gallery     -> visual QA grid of all pet textures + arena thumbnails (stays in this scene)
+ *   ?debug&arena=<id>  -> 'Arena' scene with { arenaId } if registered
+ *   otherwise          -> 'Home' if registered, else a simple "loading complete" placeholder.
+ * The QA routes need ?debug, so a release build always goes through Home (which sends game_ready).
+ * ?debug&audiodir=<path/> loads the audio files from another folder (QA fixtures).
  * Does NOT call platform.gameReady() — Home does that once it is interactive.
  */
 export class PreloadScene extends Phaser.Scene {
@@ -26,7 +31,19 @@ export class PreloadScene extends Phaser.Scene {
   create() {
     this.platform = this.registry.get('platform');
     this.params = new URLSearchParams(window.location.search);
+    this.debug = !!this.registry.get('debug');
     this.buildLoadingUi();
+
+    // Audio downloads in parallel with texture generation; a missing file never blocks or breaks loading.
+    const sound = this.registry.get('sound');
+    this.audioP = 0;
+    this.texP = 0;
+    let audioDir;
+    if (this.debug && this.params.get('audiodir')) audioDir = this.params.get('audiodir');
+    const audioDone = sound?.load
+      ? sound.load({ dir: audioDir, onProgress: (p) => { this.audioP = p; } }).catch(() => null)
+      : Promise.resolve(null);
+    audioDone.then(() => { this.audioP = 1; });
 
     const steps = ARENAS.map((a) => () => generateArenaTexture(this, a));
     const g = this.make.graphics({ x: 0, y: 0 }, false);
@@ -41,7 +58,8 @@ export class PreloadScene extends Phaser.Scene {
       const frameStart = performance.now();
       while (done < steps.length && performance.now() - frameStart < FRAME_BUDGET_MS) steps[done++]();
       genMs += performance.now() - frameStart;
-      this.setProgress(done / steps.length);
+      this.texP = done / steps.length;
+      this.setProgress();
       if (done < steps.length) {
         this.time.delayedCall(0, tick);
         return;
@@ -49,10 +67,16 @@ export class PreloadScene extends Phaser.Scene {
       g.destroy();
       const totalMs = Math.round(performance.now() - started);
       this.registry.set('preloadMs', { total: totalMs, gen: Math.round(genMs) });
-      console.info(`[Preload] ${steps.length} steps, textures generated in ${Math.round(genMs)} ms (wall ${totalMs} ms)`);
-      this.finish();
+      if (this.debug) console.info(`[Preload] ${steps.length} steps, textures generated in ${Math.round(genMs)} ms (wall ${totalMs} ms)`);
+      // Wait for the audio downloads (each has its own timeout), keeping the bar moving.
+      const waitAudio = () => {
+        this.setProgress();
+        if (this.audioP < 1) this.time.delayedCall(50, waitAudio);
+        else this.finish();
+      };
+      waitAudio();
     };
-    this.setProgress(0);
+    this.setProgress();
     this.time.delayedCall(0, tick);
   }
 
@@ -95,19 +119,21 @@ export class PreloadScene extends Phaser.Scene {
     g.fillRoundedRect(x, y - h / 2, fw, h, 5);
   }
 
-  setProgress(p) {
+  setProgress() {
+    const p = this.texP * (1 - AUDIO_WEIGHT) + this.audioP * AUDIO_WEIGHT;
+    if (p === this.progress) return;
     this.progress = p;
     this.drawBar();
-    this.platform?.setLoadingProgress(Math.round(p * 100));
+    this.platform?.setLoadingProgress(Math.round(ENGINE_PCT + p * (100 - ENGINE_PCT)));
   }
 
   finish() {
-    if (this.params.has('gallery')) {
+    if (this.debug && this.params.has('gallery')) {
       this.clearLoadingUi();
       this.showGallery();
       return;
     }
-    const arenaId = this.params.get('arena');
+    const arenaId = this.debug ? this.params.get('arena') : null;
     if (arenaId && ARENAS.some((a) => a.id === arenaId) && this.hasScene('Arena')) {
       this.scene.start('Arena', { arenaId });
       return;
@@ -198,7 +224,7 @@ export class PreloadScene extends Phaser.Scene {
     });
     y += Math.ceil(ARENAS.length / tCols) * (tw + gap) + gap;
 
-    // Audio test buttons: one per sfx, plus music (menu, each arena, stop).
+    // Audio test buttons: one per sfx file, plus music (menu, each arena, stop). Missing files play nothing.
     const sound = this.registry.get('sound');
     const bw = Math.min(150, (innerW - gap * 2) / 3);
     const bh = 36;

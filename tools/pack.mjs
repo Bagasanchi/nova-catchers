@@ -1,12 +1,15 @@
 // Builds dist/nova-catchers.zip (index.html at the zip root) using only Node built-ins.
-import { readdirSync, readFileSync, writeFileSync, mkdirSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync, mkdirSync, statSync, existsSync } from 'node:fs';
 import { deflateRawSync } from 'node:zlib';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { REQUIRED_AUDIO_FILES } from '../src/audio/manifest.js';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const INCLUDE = ['index.html', 'style.css', 'playgama-bridge-config.json', 'lib', 'src'];
 const PLACEHOLDER = 'REPLACE_WITH_SAAS_PUBLIC_TOKEN';
+const AUDIO_DIR = 'audio';
+const AUDIO_FILE = /\.(mp3|ogg)$/i; // only audio goes into the zip (no README etc.)
 
 const CRC_TABLE = (() => {
   const t = new Uint32Array(256);
@@ -73,6 +76,12 @@ export function buildZip(entries) {
 export function pack({ root = ROOT, outFile = join(root, 'dist', 'nova-catchers.zip') } = {}) {
   const files = [];
   for (const item of INCLUDE) collect(root, item, files);
+  const audioAbs = join(root, AUDIO_DIR);
+  const audio = existsSync(audioAbs) && statSync(audioAbs).isDirectory()
+    ? readdirSync(audioAbs).filter((n) => AUDIO_FILE.test(n) && statSync(join(audioAbs, n)).isFile()).sort()
+    : [];
+  files.push(...audio.map((n) => `${AUDIO_DIR}/${n}`));
+  const missingAudio = REQUIRED_AUDIO_FILES.filter((f) => !audio.includes(f));
   const entries = files.map((name) => ({ name, data: readFileSync(join(root, name)) }));
   const zip = buildZip(entries);
   mkdirSync(dirname(outFile), { recursive: true });
@@ -82,13 +91,19 @@ export function pack({ root = ROOT, outFile = join(root, 'dist', 'nova-catchers.
     const cfg = JSON.parse(readFileSync(join(root, 'playgama-bridge-config.json'), 'utf8'));
     tokenPlaceholder = cfg.saas?.publicToken === PLACEHOLDER;
   } catch { /* config unreadable: nothing to warn about */ }
-  return { outFile, files, size: zip.length, tokenPlaceholder };
+  return { outFile, files, size: zip.length, tokenPlaceholder, missingAudio };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const r = pack();
   for (const f of r.files) console.log(f);
   console.log(`\n${r.files.length} files, ${(r.size / 1024).toFixed(1)} KiB -> ${r.outFile}`);
+  if (r.missingAudio.length) {
+    console.warn(`
+WARNING: ${r.missingAudio.length} required audio file(s) missing from audio/ (the game stays silent for them):
+         ${r.missingAudio.join(', ')}
+         See audio/README.md. Add them and re-run \`npm run pack\` before uploading.`);
+  }
   if (r.tokenPlaceholder) {
     console.warn(`\nWARNING: saas.publicToken in playgama-bridge-config.json is still the placeholder (${PLACEHOLDER}).\n         Set the real SaaS public token and re-run \`npm run pack\` before uploading.`);
   }
