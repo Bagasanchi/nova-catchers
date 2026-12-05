@@ -7,8 +7,8 @@ import { ARENAS } from '../data/arenas.js';
 import { TUNING } from '../data/tuning.js';
 import { petTextureKey, PET_TEX_SIZE } from '../art/petArt.js';
 import { arenaTextureKey, ARENA_TEX_SIZE } from '../art/arenaArt.js';
-import { layout, neonText, neonButton, FONT, hex, RARITY_COLOR } from '../ui/widgets.js';
-import { t } from '../i18n.js';
+import { layout, neonText, neonButton, FONT, hex, RARITY_COLOR, adBadgeIcon, speakerIcon } from '../ui/widgets.js';
+import { t, getLang } from '../i18n.js';
 
 const NET_COLOR = 0x9ff5ff;
 const MAX_DT = 50; // ms; a long frame never teleports pets or the net
@@ -18,6 +18,7 @@ const PREVIEW_STEP_MS = 55;
 const DODGE_RANGE = 210; // px beyond contact distance at which a pet notices an approaching net
 const HIT_TO_STRUGGLE_MS = 340;
 const D = { pets: 100, net: 800, aim: 850, hud: 1000, banner: 1100 };
+const HUD = { chipH: 32, btnH: 40, backW: 116, muteW: 44, chipMinW: 64 };
 
 const mmss = (ms) => {
   const s = Math.max(0, Math.ceil(ms / 1000));
@@ -288,13 +289,17 @@ export class ArenaScene extends Phaser.Scene {
   // HUD
   buildHud() {
     this.backBtn = neonButton(this, 0, 0, `‹ ${t('back')}`, {
-      color: 0x2bd4ff, width: 116, height: 40, onClick: () => this.goBack(),
+      color: 0x2bd4ff, width: HUD.backW, height: HUD.btnH, onClick: () => this.goBack(),
     }).setDepth(D.hud);
-    this.boostBtn = neonButton(this, 0, 0, t('lure_boost'), {
-      color: 0xffd23f, width: 184, height: 40, onClick: () => this.requestBoost(),
+    this.muteBtn = neonButton(this, 0, 0, '', {
+      color: 0x3dffb0, width: HUD.muteW, height: HUD.btnH, icon: speakerIcon(this.isMuted()), onClick: () => this.toggleMute(),
     }).setDepth(D.hud);
-    this.boostBtn.setVisible(!!this.platform?.canRewarded);
-    this.boostLabel = t('lure_boost');
+    this.boostBtn = null; // created in layoutHud, sized to the space it gets
+    this.boostOffer = t('boost_offer', {
+      mul: TUNING.spawn.boostMultiplier,
+      min: Math.round(TUNING.spawn.boostDurationMs / 60000),
+    });
+    this.measureTxt = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '16px', fontStyle: 'bold' }).setVisible(false);
 
     const chip = (color, icon) => {
       const c = this.add.container(0, 0).setDepth(D.hud);
@@ -342,60 +347,153 @@ export class ArenaScene extends Phaser.Scene {
       points: chip(0xff2bd6, star),
       species: chip(0x2bd4ff, paw),
     };
+    this.chipMode = 'full';
   }
 
+  /** Chip text: 'full' has the label ("Coins 120"), 'short' only the number (the icon says what it is). */
+  chipText(kind, mode) {
+    const s = this.save;
+    const n = (v) => v.toLocaleString(getLang());
+    if (kind === 'species') {
+      const caught = speciesCaughtIn(s, this.arenaId);
+      return mode === 'full' ? t('species_count', { n: caught, total: this.speciesTotal }) : `${caught}/${this.speciesTotal}`;
+    }
+    const v = kind === 'coins' ? s.coins : s.points;
+    return mode === 'full' ? `${t(kind)}  ${n(v)}` : n(v);
+  }
+
+  textWidth(str, size) {
+    return this.measureTxt.setFontSize(size).setText(str).width;
+  }
+
+  chipWidth(kind, mode) {
+    return Math.max(HUD.chipMinW, Math.ceil(this.textWidth(this.chipText(kind, mode), 15)) + 34 + 14);
+  }
+
+  /** Width the boost button needs to show the full offer at the default size (label + ad badge + pill ends). */
+  boostWantWidth() {
+    const iconW = Math.round(HUD.btnH * 0.46) * adBadgeIcon.aspect;
+    return Math.ceil(this.textWidth(this.boostOffer, Math.round(HUD.btnH * 0.4)) + iconW + 8 + HUD.btnH * 0.5 + 16);
+  }
+
+  ensureBoostBtn(width) {
+    if (!this.platform?.canRewarded) return null;
+    width = Math.round(width);
+    if (this.boostBtn && this.boostBtnW === width) return this.boostBtn;
+    this.boostBtn?.destroy();
+    this.boostBtn = neonButton(this, 0, 0, this.boostOffer, {
+      color: 0xffd23f, width, height: HUD.btnH, icon: adBadgeIcon, onClick: () => this.requestBoost(),
+    }).setDepth(D.hud);
+    this.boostBtnW = width;
+    this.boostLabel = this.boostOffer;
+    this.hudCache.boostKey = undefined;
+    return this.boostBtn;
+  }
+
+  /**
+   * HUD layout for any size: Back + mute top-left; the three chips top-right in a row (with labels, or numbers
+   * only when narrow) or stacked in a column when even that does not fit; the boost button between them if
+   * there is room, else under Back (column case) or on its own row. Returns the HUD's bottom edge; the pets'
+   * play area starts below it, so nothing in the HUD overlaps the field.
+   */
   layoutHud(L) {
     const pad = Math.max(8, L.unit * 2.2);
-    const chipH = 32;
-    const chipW = 160;
+    const gap = 8;
+    const { chipH, btnH, backW, muteW } = HUD;
+    const rowY = pad + btnH / 2;
+    this.backBtn.setPosition(pad + backW / 2, rowY);
+    this.muteBtn.setPosition(pad + backW + gap + muteW / 2, rowY);
+    const leftEnd = pad + backW + gap + muteW + gap;
+    const rowSpace = L.w - pad - leftEnd;
     const order = ['coins', 'points', 'species'];
-    order.forEach((k) => {
-      const c = this.chips[k];
-      c.bg.clear();
-      c.bg.fillStyle(0x07051a, 0.78);
-      c.bg.fillRoundedRect(-chipW / 2, -chipH / 2, chipW, chipH, chipH / 2);
-      c.bg.lineStyle(4, c.chipColor, 0.22);
-      c.bg.strokeRoundedRect(-chipW / 2, -chipH / 2, chipW, chipH, chipH / 2);
-      c.bg.lineStyle(1.5, c.chipColor, 0.95);
-      c.bg.strokeRoundedRect(-chipW / 2, -chipH / 2, chipW, chipH, chipH / 2);
-      c.icon.clear();
-      c.icon.setPosition(-chipW / 2 + 18, 0);
-      c.drawIcon(c.icon, 7, c.chipColor);
-      c.txt.setPosition(-chipW / 2 + 34, 0);
-    });
-    const btnH = 40;
-    let hudBottom;
-    if (L.portrait) {
-      order.forEach((k, i) => this.chips[k].setPosition(L.w - pad - chipW / 2, pad + chipH / 2 + i * (chipH + 6)));
-      this.backBtn.setPosition(pad + 58, pad + btnH / 2);
-      this.boostBtn.setPosition(pad + 92, pad + btnH * 1.5 + 8);
-      hudBottom = pad + 3 * chipH + 12;
-      if (this.boostBtn.visible) hudBottom = Math.max(hudBottom, pad + btnH * 2 + 8);
+    const widthsOf = (mode) => order.map((k) => this.chipWidth(k, mode));
+    const rowW = (ws) => ws.reduce((a, b) => a + b, 0) + gap * (ws.length - 1);
+
+    let mode = 'full';
+    let column = false;
+    if (rowW(widthsOf('full')) > rowSpace) {
+      if (rowW(widthsOf('short')) <= rowSpace) mode = 'short';
+      else {
+        column = true;
+        mode = Math.max(...widthsOf('full')) <= rowSpace ? 'full' : 'short';
+      }
+    }
+    this.chipMode = mode;
+    const ws = widthsOf(mode);
+    const colW = Math.max(...ws);
+    let chipsLeft;
+    let topBottom;
+    if (column) {
+      chipsLeft = L.w - pad - colW;
+      order.forEach((k, i) => this.drawChip(k, colW, L.w - pad - colW / 2, pad + chipH / 2 + i * (chipH + 6)));
+      topBottom = Math.max(pad + btnH, pad + 3 * chipH + 12);
     } else {
-      order.forEach((k, i) => this.chips[k].setPosition(L.w - pad - chipW / 2 - (2 - i) * (chipW + 8), pad + chipH / 2 + 4));
-      this.backBtn.setPosition(pad + 58, pad + btnH / 2);
-      this.boostBtn.setPosition(L.w - pad - 92, L.h - pad - btnH / 2);
-      hudBottom = pad + btnH;
+      let x = L.w - pad;
+      for (let i = order.length - 1; i >= 0; i--) {
+        this.drawChip(order[i], ws[i], x - ws[i] / 2, rowY);
+        x -= ws[i] + gap;
+      }
+      chipsLeft = x + gap;
+      topBottom = pad + btnH;
+    }
+    this.chipWidths = Object.fromEntries(order.map((k, i) => [k, column ? colW : ws[i]]));
+
+    let hudBottom = topBottom;
+    if (this.platform?.canRewarded) {
+      const want = this.boostWantWidth();
+      const inRow = chipsLeft - gap - leftEnd;
+      const underBack = chipsLeft - gap - pad;
+      let btn;
+      if (!column && inRow >= want) {
+        btn = this.ensureBoostBtn(Math.min(inRow, want + 40));
+        btn.setPosition(leftEnd + this.boostBtnW / 2, rowY);
+      } else if (column && underBack >= want) {
+        btn = this.ensureBoostBtn(want);
+        btn.setPosition(pad + this.boostBtnW / 2, pad + btnH + gap + btnH / 2);
+        hudBottom = Math.max(hudBottom, pad + btnH * 2 + gap);
+      } else {
+        const w = Math.min(want, L.w - pad * 2);
+        btn = this.ensureBoostBtn(w);
+        const y = topBottom + gap + btnH / 2;
+        btn.setPosition(L.portrait ? L.cx : L.w - pad - this.boostBtnW / 2, y);
+        hudBottom = y + btnH / 2;
+      }
     }
     this.hudBottom = hudBottom;
+    this.hudCache.coins = undefined; // chip texts depend on the mode
+    this.updateHud();
     return hudBottom;
   }
 
+  drawChip(kind, w, x, y) {
+    const c = this.chips[kind];
+    const h = HUD.chipH;
+    c.setPosition(x, y);
+    c.bg.clear();
+    c.bg.fillStyle(0x07051a, 0.78);
+    c.bg.fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+    c.bg.lineStyle(4, c.chipColor, 0.22);
+    c.bg.strokeRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+    c.bg.lineStyle(1.5, c.chipColor, 0.95);
+    c.bg.strokeRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+    c.icon.clear();
+    c.icon.setPosition(-w / 2 + 18, 0);
+    c.drawIcon(c.icon, 7, c.chipColor);
+    c.txt.setPosition(-w / 2 + 34, 0);
+  }
+
   updateHud() {
+    if (!this.chipWidths) return;
     const s = this.save;
     const c = this.hudCache;
-    if (c.coins !== s.coins) {
-      c.coins = s.coins;
-      this.chips.coins.txt.setText(`${t('coins')}  ${s.coins}`);
-    }
-    if (c.points !== s.points) {
-      c.points = s.points;
-      this.chips.points.txt.setText(`${t('points')}  ${s.points}`);
-    }
-    if (c.catches !== s.stats.catches) {
-      c.catches = s.stats.catches;
-      const n = speciesCaughtIn(s, this.arenaId);
-      this.chips.species.txt.setText(t('species_count', { n, total: this.speciesTotal }));
+    const key = `${s.coins}|${s.points}|${s.stats.catches}|${this.chipMode}`;
+    if (c.coins !== key) {
+      c.coins = key;
+      for (const k of ['coins', 'points', 'species']) this.chips[k].txt.setText(this.chipText(k, this.chipMode));
+      // A value grew past its chip (e.g. more digits): lay the HUD out again.
+      if (['coins', 'points', 'species'].some((k) => this.chipWidth(k, this.chipMode) > this.chipWidths[k] + 0.5)) {
+        this.time.delayedCall(0, () => this.sys.isActive() && this.onResize());
+      }
     }
 
     const busy = !!this.net || this.struggling || this.leavingScene;
@@ -404,22 +502,39 @@ export class ArenaScene extends Phaser.Scene {
       c.backEnabled = canLeave;
       this.backBtn.setEnabled(canLeave);
     }
-    if (this.boostBtn.visible) {
+    const btn = this.boostBtn;
+    if (btn) {
       const now = Date.now();
       const active = this.state.isBoostActive(now);
-      const label = active ? `${t('boost_active')} ${mmss(this.state.boostUntilMs - now)}` : t('lure_boost');
+      const label = active ? `${t('boost_active')} ${mmss(this.state.boostUntilMs - now)}` : this.boostOffer;
       if (label !== this.boostLabel) {
+        // The ad badge belongs to the offer only; the running countdown has none.
+        if (active !== (this.boostLabel !== this.boostOffer)) btn.setIcon(active ? null : adBadgeIcon);
         this.boostLabel = label;
-        this.boostBtn.setLabel(label);
+        btn.setLabel(label);
       }
       const enabled = !active && !this.boostPending && !busy;
-      const key = (enabled ? 1 : 0) + (active ? 2 : 0);
-      if (c.boostKey !== key) {
-        c.boostKey = key;
-        this.boostBtn.setEnabled(enabled);
-        if (active) this.boostBtn.setAlpha(0.9); // active: readable countdown, not greyed out
+      const bkey = (enabled ? 1 : 0) + (active ? 2 : 0);
+      if (c.boostKey !== bkey) {
+        c.boostKey = bkey;
+        btn.setEnabled(enabled);
+        if (active) btn.setAlpha(0.9); // active: readable countdown, not greyed out
       }
     }
+  }
+
+  isMuted() {
+    const st = this.save.settings;
+    return st.music === false && st.sfx === false;
+  }
+
+  /** The HUD speaker: mutes (or unmutes) both music and sound effects, saved like the Home toggles. */
+  toggleMute() {
+    const unmute = this.isMuted();
+    this.state.setSettings({ music: unmute, sfx: unmute }).catch(() => {});
+    this.sound_?.refresh();
+    if (unmute) this.sound_?.play('click');
+    this.muteBtn.setIcon(speakerIcon(!unmute));
   }
 
   async requestBoost() {
@@ -428,7 +543,7 @@ export class ArenaScene extends Phaser.Scene {
     this.sound_?.play('click');
     let ok = false;
     try {
-      ok = await this.state.requestLureBoost(Date.now());
+      ok = await this.state.requestLureBoost(); // the boost clock starts once the ad has rewarded
     } finally {
       this.boostPending = false;
     }
@@ -875,7 +990,9 @@ export class ArenaScene extends Phaser.Scene {
       }
     }
     this.updateHud();
-    if (paused || this.struggling) return; // dt = 0: nothing in the arena advances
+    // dt = 0: nothing in the arena advances (no movement, spawns or banners) while paused, during a struggle,
+    // or while the catch-result card is open.
+    if (paused || this.struggling || this.scene.isActive('CatchResult')) return;
     const dt = Math.min(delta, MAX_DT);
     this.simMs += dt;
 

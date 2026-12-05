@@ -1,7 +1,7 @@
 import { MenuScene, cardFrame, label, chip, PINK, GOLD } from '../ui/menu.js';
 import { neonText, neonButton, FONT, hex } from '../ui/widgets.js';
 import { leaderboardRows, leaderboardMode } from '../logic/menus.js';
-import { t } from '../i18n.js';
+import { t, getLang } from '../i18n.js';
 
 const MAX_ROWS = 10;
 
@@ -122,7 +122,7 @@ export class LeaderboardScene extends MenuScene {
           name.setText(`${s}…`);
         }
       }
-      const score = chip(this, 0, ry, 'points', e.score.toLocaleString());
+      const score = chip(this, 0, ry, 'points', e.score.toLocaleString(getLang()));
       score.setScale(0.85);
       score.x = x0 + W - 16 - (score.chipW * 0.85) / 2;
       this.put(rank, name, score);

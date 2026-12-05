@@ -1,9 +1,9 @@
 import { MenuScene, cardFrame, label, drawLock, GOLD, MINT, DIM } from '../ui/menu.js';
-import { neonText, neonButton } from '../ui/widgets.js';
+import { neonText, neonButton, playIcon } from '../ui/widgets.js';
 import { arenaTextureKey, ARENA_TEX_SIZE } from '../art/arenaArt.js';
 import { ARENAS } from '../data/arenas.js';
 import { arenaCards } from '../logic/menus.js';
-import { t } from '../i18n.js';
+import { t, getLang } from '../i18n.js';
 
 /**
  * Arena picker: 4 cards (2x2 in portrait, a row in landscape). Unlocked cards enter the arena (interstitial
@@ -111,8 +111,8 @@ export class ArenaSelectScene extends MenuScene {
 
     if (card.unlocked) {
       c.add(label(this, 0, infoY, t('species_count', { n: card.species, total: card.speciesTotal }), small, 0xd8def8));
-      const btn = neonButton(this, 0, btnY, `▶ ${t('play')}`, {
-        color: selected ? GOLD : color, width: w * 0.78, height: bh, onClick: () => this.enter(card.id),
+      const btn = neonButton(this, 0, btnY, t('play'), {
+        color: selected ? GOLD : color, width: w * 0.78, height: bh, icon: playIcon, onClick: () => this.enter(card.id),
       });
       c.add(btn);
       // The whole card is a tap target too.
@@ -130,7 +130,7 @@ export class ArenaSelectScene extends MenuScene {
       drawLock(lock, 0, -h / 2 + thumbH * 0.45, Math.min(26, w * 0.1), card.isNext ? 0xd8def8 : 0x8a90b8);
       c.add(lock);
       const req = card.req;
-      const reqTxt = req ? t('unlock_req', { coins: req.coins.toLocaleString(), species: req.species }) : t('locked');
+      const reqTxt = req ? t('unlock_req', { coins: req.coins.toLocaleString(getLang()), species: req.species }) : t('locked');
       c.add(label(this, 0, infoY, reqTxt, small, card.isNext ? 0xd8def8 : 0x8a90b8, { wrap: w - 16 }));
       if (card.isNext) {
         const btn = neonButton(this, 0, btnY, t('unlock'), {

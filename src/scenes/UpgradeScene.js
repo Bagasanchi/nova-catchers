@@ -1,7 +1,7 @@
 import { MenuScene, cardFrame, label, GOLD, CYAN, MINT, PINK, DIM } from '../ui/menu.js';
 import { neonText, neonButton } from '../ui/widgets.js';
 import { upgradeRows } from '../logic/menus.js';
-import { t } from '../i18n.js';
+import { t, getLang } from '../i18n.js';
 
 const TRACK_COLOR = { net: CYAN, strength: PINK, lure: GOLD };
 
@@ -93,19 +93,35 @@ export class UpgradeScene extends MenuScene {
     const textW = w / 2 - btnW - 14 - 12 - left; // from the text's left edge to the button's left edge
     const nameSize = Math.round(Math.max(18, Math.min(24, h * 0.17)));
     const name = neonText(this, 0, 0, t(`upg_${row.track}`), nameSize, color).setOrigin(0, 0.5);
-    name.setPosition(left - name.padding.left, -h * 0.26);
     c.add(name);
     const desc = label(this, 0, 0, t(`upg_${row.track}_desc`), Math.max(12, Math.round(nameSize * 0.62)), 0xc8d0f0, { wrap: textW });
-    desc.setOrigin(0, 0.5).setAlign('left').setPosition(left, h * 0.02);
+    desc.setOrigin(0, 0).setAlign('left');
     c.add(desc);
+
+    // Name, description (measured: it may wrap) and pips stack vertically, centred in the card; long
+    // translations shrink the text until the stack fits, so the pips never overlap the description.
+    const ph = 9;
+    const gapY = 6;
+    const nameH = () => name.height - name.padding.top - name.padding.bottom;
+    const stackH = () => nameH() + gapY + desc.height + gapY + 2 + ph;
+    for (let guard = 0; guard < 12 && stackH() > h - 14; guard++) {
+      const ds = parseInt(desc.style.fontSize, 10);
+      const ns = parseInt(name.style.fontSize, 10);
+      if (ds > 11) desc.setFontSize(ds - 1);
+      else if (ns > 14) name.setFontSize(ns - 1);
+      else break;
+    }
+    const top = -stackH() / 2;
+    name.setPosition(left - name.padding.left, top + nameH() / 2);
+    desc.setPosition(left, top + nameH() + gapY);
+    const pipsY = top + nameH() + gapY + desc.height + gapY + 2 + ph / 2;
 
     // Level pips.
     const pips = this.add.graphics();
     const pw = Math.min(26, (textW - 4 * 6) / row.max);
-    const ph = 9;
     for (let i = 0; i < row.max; i++) {
       const px = left + i * (pw + 6);
-      const py = h * 0.27;
+      const py = pipsY;
       if (i < row.level) {
         pips.fillStyle(color, 0.3).fillRoundedRect(px - 2, py - ph / 2 - 2, pw + 4, ph + 4, 5);
         pips.fillStyle(color, 1).fillRoundedRect(px, py - ph / 2, pw, ph, 4);
@@ -117,7 +133,7 @@ export class UpgradeScene extends MenuScene {
     c.add(pips);
 
     const bh = Math.round(Math.max(40, Math.min(50, h * 0.36)));
-    const btnLabel = row.isMax ? t('max') : `${t('buy')} · ${row.cost.toLocaleString()}`;
+    const btnLabel = row.isMax ? t('max') : `${t('buy')} · ${row.cost.toLocaleString(getLang())}`;
     const btn = neonButton(this, w / 2 - btnW / 2 - 14, 0, btnLabel, {
       color: row.isMax ? MINT : GOLD, width: btnW, height: bh, onClick: () => this.buy(row.track),
     });

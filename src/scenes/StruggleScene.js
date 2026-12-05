@@ -6,7 +6,7 @@ import { getPet } from '../data/pets.js';
 import { ARENAS } from '../data/arenas.js';
 import { TUNING } from '../data/tuning.js';
 import { petTextureKey, PET_TEX_SIZE } from '../art/petArt.js';
-import { layout, neonText, neonButton, panel, RARITY_COLOR, glowTexture, mixWhite, hex } from '../ui/widgets.js';
+import { layout, neonText, neonButton, panel, RARITY_COLOR, glowTexture, mixWhite, hex, adBadgeIcon } from '../ui/widgets.js';
 import { t } from '../i18n.js';
 
 const MAX_DT = 50; // ms, same cap as the Arena
@@ -309,6 +309,7 @@ export class StruggleScene extends Phaser.Scene {
     }
     this.hintText.setVisible(this.phase === 'play');
     this.hintText.setAlpha(holding ? 0.45 : 0.85);
+    this.tutText?.setVisible(this.phase === 'play'); // never peeks out beside the offer panel
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -349,9 +350,9 @@ export class StruggleScene extends Phaser.Scene {
 
   async finishEscaped() {
     this.phase = 'done';
-    const offered = !!this.offer || this.struggle.secondChanceUsed;
+    const offered = !!this.offer; // the offer already played the escape sfx; a final escape after a used chance plays it again
     this.hideOffer();
-    if (!offered) this.sound_?.play('escape'); // the offer already played it
+    if (!offered) this.sound_?.play('escape');
     this.showOutcomeText(t('escaped'), DANGER);
     this.tweens.add({
       targets: [this.petImg, this.glow],
@@ -392,51 +393,41 @@ export class StruggleScene extends Phaser.Scene {
     this.sound_?.play('escape');
     const o = {};
     o.title = neonText(this, 0, 0, t('escaped'), 28, DANGER).setDepth(D.offerUi);
-    o.chance = neonButton(this, 0, 0, t('second_chance'), {
-      color: 0xffd23f, width: 270, height: 56, onClick: () => this.requestChance(),
+    o.chanceW = Math.min(290, Math.min(this.L.w * 0.92, 340) - 24);
+    o.chance = neonButton(this, 0, 0, t('watch_ad_chance'), {
+      color: 0xffd23f, width: o.chanceW, height: 56, icon: adBadgeIcon, onClick: () => this.requestChance(),
     }).setDepth(D.offerUi);
-    // Ad badge on the button: a play triangle in a rounded tag.
-    const icon = this.add.graphics();
-    icon.fillStyle(0xffd23f, 1);
-    icon.fillRoundedRect(-15, -11, 30, 22, 6);
-    icon.fillStyle(0x07051a, 1);
-    icon.fillTriangle(-4, -6, -4, 6, 6, 0);
-    icon.setPosition(-135 + 30, 0);
-    o.chance.add(icon);
-    o.chance.list[1].setX(16);
-    o.caption = neonText(this, 0, 0, t('watch_ad'), 14, 0xffd23f).setDepth(D.offerUi).setAlpha(0.75);
     o.no = neonButton(this, 0, 0, t('no_thanks'), {
       color: 0x8a90b8, width: 200, height: 44, onClick: () => this.declineChance(),
     }).setDepth(D.offerUi);
     this.offer = o;
     this.layoutOffer();
-    for (const obj of [o.title, o.chance, o.caption, o.no, o.panel]) obj.setAlpha(0);
+    for (const obj of [o.title, o.chance, o.no, o.panel]) obj.setAlpha(0);
     this.tweens.add({ targets: [o.title, o.chance, o.no, o.panel], alpha: 1, duration: 200 });
-    this.tweens.add({ targets: o.caption, alpha: 0.75, duration: 200 });
     this.warnText.setVisible(false);
   }
 
   layoutOffer() {
     const o = this.offer;
     const L = this.L;
-    const pw = Math.min(L.w * 0.9, 340);
-    const ph = 250;
+    const pw = Math.min(L.w * 0.92, 340);
+    const ph = 210;
     const cy = Phaser.Math.Clamp(this.lay.barY + 20, ph / 2 + 8, L.h - ph / 2 - 8);
     o.panel?.destroy();
     o.panel = panel(this, L.cx, cy, pw, ph, DANGER).setDepth(D.offer);
     o.panel.fillStyle(0x07051a, 0.75); // more opaque than the shared glass so the frozen bar doesn't show through
     o.panel.fillRoundedRect(-pw / 2 + 2, -ph / 2 + 2, pw - 4, ph - 4, 14);
-    o.title.setPosition(L.cx, cy - 82);
-    o.chance.setPosition(L.cx, cy - 16);
-    o.caption.setPosition(L.cx, cy + 28);
-    o.no.setPosition(L.cx, cy + 78);
+    o.title.setPosition(L.cx, cy - 64);
+    o.chance.setPosition(L.cx, cy + 2);
+    o.chance.setScale(Math.min(1, (pw - 24) / o.chanceW)); // narrow phones: keep the pill inside the panel
+    o.no.setPosition(L.cx, cy + 66);
   }
 
   hideOffer() {
     const o = this.offer;
     if (!o) return;
     this.offer = null;
-    for (const obj of [o.title, o.chance, o.caption, o.no, o.panel]) obj?.destroy();
+    for (const obj of [o.title, o.chance, o.no, o.panel]) obj?.destroy();
   }
 
   async requestChance() {

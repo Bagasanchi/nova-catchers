@@ -59,7 +59,12 @@ export class GameState {
   }
 
   async setSetting(key, value) {
-    this.save.settings[key] = value;
+    return this.setSettings({ [key]: value });
+  }
+
+  /** Several settings at once, one storage write (e.g. the Arena mute toggle flips music + sfx). */
+  async setSettings(patch) {
+    Object.assign(this.save.settings, patch);
     await this.persist();
   }
 
@@ -82,9 +87,11 @@ export class GameState {
     return applySecondChance(struggle);
   }
 
-  async requestLureBoost(nowMs) {
+  // The boost starts when the ad has resolved rewarded (clock read after the await), so the ad's own
+  // duration never eats into the promised boost time.
+  async requestLureBoost(clock = this.now) {
     if (!(await this._rewarded('lure_boost'))) return false;
-    this.boostUntilMs = nowMs + TUNING.spawn.boostDurationMs;
+    this.boostUntilMs = clock() + TUNING.spawn.boostDurationMs;
     return true;
   }
 

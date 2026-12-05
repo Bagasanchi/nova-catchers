@@ -134,25 +134,44 @@ function focusRegistry(scene) {
 
 /**
  * A glowing pill button centered on (x, y). Returns a Container with extra methods:
- * setLabel(text), setEnabled(bool), trigger(). Pointer click or keyboard Enter (when focused) calls onClick.
+ * setLabel(text), setEnabled(bool), trigger(), setIcon(icon). Pointer click or keyboard Enter (when focused)
+ * calls onClick. `icon` is an optional Graphics-drawn icon placed before the label: a function
+ * (g, size, color) drawing centred on (0, 0) in a size x (size * icon.aspect) box (see ICONS below).
  */
-export function neonButton(scene, x, y, label, { color = 0x2bd4ff, width = 220, height, onClick } = {}) {
+export function neonButton(scene, x, y, label, { color = 0x2bd4ff, width = 220, height, onClick, icon } = {}) {
   const h = height ?? Math.max(44, Math.round(width * 0.24));
   const c = scene.add.container(x, y);
   const g = scene.add.graphics();
   const baseSize = Math.round(h * 0.4);
   const txt = neonText(scene, 0, 0, label, baseSize, color);
-  // Long (translated) labels shrink to fit inside the pill instead of overflowing it.
+  const iconG = scene.add.graphics();
+  const iconSize = Math.round(h * 0.46);
+  const ICON_GAP = 8;
+  const iconW = () => (icon ? iconSize * (icon.aspect ?? 1) : 0);
+  const visW = () => (txt.text ? txt.width - txt.padding.left - txt.padding.right : 0);
+  // Long (translated) labels shrink to fit inside the pill instead of overflowing it; icon + label stay centred.
   const fit = () => {
+    const avail = width - h * 0.5 - (icon ? iconW() + ICON_GAP : 0);
     let size = baseSize;
     txt.setFontSize(size);
-    while (size > 10 && txt.width - txt.padding.left - txt.padding.right > width - h * 0.5) {
+    while (size > 10 && visW() > avail) {
       size -= 1;
       txt.setFontSize(size);
     }
+    const iw = iconW();
+    const tw = visW();
+    const total = iw + (icon && tw ? ICON_GAP : 0) + tw;
+    const left = -total / 2;
+    iconG.clear();
+    if (icon) {
+      iconG.setPosition(left + iw / 2, 0);
+      icon(iconG, iconSize, mixWhite(color, 0.35));
+    }
+    txt.setX(left + total - tw / 2);
   };
   fit();
-  c.add([g, txt]);
+  c.add([g, iconG, txt]);
+  c.labelText = txt;
   c.setSize(width, h);
   c.enabled = true;
   c.focused = false;
@@ -194,6 +213,11 @@ export function neonButton(scene, x, y, label, { color = 0x2bd4ff, width = 220, 
     fit();
     return c;
   };
+  c.setIcon = (next) => {
+    icon = next;
+    fit();
+    return c;
+  };
   c.setEnabled = (on) => {
     c.enabled = !!on;
     c.setAlpha(on ? 1 : 0.4);
@@ -215,4 +239,66 @@ export function neonButton(scene, x, y, label, { color = 0x2bd4ff, width = 220, 
     if (reg.focused === c) reg.focused = null;
   });
   return c;
+}
+
+// --- Graphics-drawn icons for neonButton({ icon }) (no font glyphs or emoji). Each draws centred on (0, 0).
+
+/** The rewarded-ad badge: a play triangle in a rounded tag. Shared by every "watch ad" button. */
+export function adBadgeIcon(g, s, color) {
+  const w = s * 1.4;
+  g.fillStyle(color, 1);
+  g.fillRoundedRect(-w / 2, -s / 2, w, s, s * 0.28);
+  g.fillStyle(0x07051a, 1);
+  g.fillTriangle(-s * 0.18, -s * 0.27, -s * 0.18, s * 0.27, s * 0.3, 0);
+}
+adBadgeIcon.aspect = 1.4;
+
+export function playIcon(g, s, color) {
+  g.fillStyle(color, 1);
+  g.fillTriangle(-s * 0.32, -s * 0.4, -s * 0.32, s * 0.4, s * 0.4, 0);
+}
+
+export function musicIcon(g, s, color) {
+  g.fillStyle(color, 1);
+  g.fillEllipse(-s * 0.18, s * 0.28, s * 0.42, s * 0.32);
+  g.fillRect(-s * 0.02, -s * 0.46, s * 0.1, s * 0.74);
+  g.fillTriangle(s * 0.08, -s * 0.46, s * 0.38, -s * 0.2, s * 0.08, -s * 0.1);
+}
+
+/** A speaker; `muted` adds a cross instead of the sound waves. */
+export function speakerIcon(muted = false) {
+  const draw = (g, s, color) => {
+    g.fillStyle(color, 1);
+    g.fillRect(-s * 0.46, -s * 0.16, s * 0.2, s * 0.32);
+    g.fillTriangle(-s * 0.28, -s * 0.16, s * 0.02, -s * 0.42, s * 0.02, s * 0.42);
+    g.fillTriangle(-s * 0.28, -s * 0.16, -s * 0.28, s * 0.16, s * 0.02, s * 0.42);
+    if (muted) {
+      g.lineStyle(Math.max(2, s * 0.1), 0xff4d6d, 1);
+      g.lineBetween(s * 0.16, -s * 0.18, s * 0.46, s * 0.18);
+      g.lineBetween(s * 0.16, s * 0.18, s * 0.46, -s * 0.18);
+    } else {
+      g.lineStyle(Math.max(1.5, s * 0.08), color, 1);
+      g.beginPath();
+      g.arc(s * 0.02, 0, s * 0.24, -0.8, 0.8, false);
+      g.strokePath();
+      g.beginPath();
+      g.arc(s * 0.02, 0, s * 0.42, -0.85, 0.85, false);
+      g.strokePath();
+    }
+  };
+  return draw;
+}
+
+/** A diamond, filled (on) or outlined (off). */
+export function diamondIcon(filled) {
+  return (g, s, color) => {
+    const pts = [{ x: 0, y: -s * 0.45 }, { x: s * 0.36, y: 0 }, { x: 0, y: s * 0.45 }, { x: -s * 0.36, y: 0 }];
+    if (filled) {
+      g.fillStyle(color, 1);
+      g.fillPoints(pts, true);
+    } else {
+      g.lineStyle(Math.max(1.5, s * 0.1), color, 1);
+      g.strokePoints(pts, true);
+    }
+  };
 }

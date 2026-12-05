@@ -58,6 +58,9 @@ export const STRINGS = {
     lb_native: 'Your points go to the platform leaderboard',
     lb_open: 'Open leaderboard',
     lb_empty: 'No scores yet — be the first!',
+    watch_ad_chance: 'Watch ad: second chance',
+    boost_offer: 'Watch ad: rare pets ×{mul}, {min} min',
+    continue_btn: 'Continue',
   },
   ru: {
     loading: 'Загрузка…',
@@ -115,6 +118,9 @@ export const STRINGS = {
     lb_native: 'Твои очки идут в рейтинг платформы',
     lb_open: 'Открыть рейтинг',
     lb_empty: 'Пока нет результатов — будь первым!',
+    watch_ad_chance: 'Реклама: второй шанс',
+    boost_offer: 'Реклама: редкие ×{mul} на {min} мин',
+    continue_btn: 'Дальше',
   },
   es: {
     loading: 'Cargando…',
@@ -172,6 +178,9 @@ export const STRINGS = {
     lb_native: 'Tus puntos van a la clasificación de la plataforma',
     lb_open: 'Abrir clasificación',
     lb_empty: 'Aún no hay puntuaciones. ¡Sé el primero!',
+    watch_ad_chance: 'Ver anuncio: otra oportunidad',
+    boost_offer: 'Ver anuncio: raros ×{mul}, {min} min',
+    continue_btn: 'Continuar',
   },
   pt: {
     loading: 'Carregando…',
@@ -229,6 +238,9 @@ export const STRINGS = {
     lb_native: 'Seus pontos vão para o ranking da plataforma',
     lb_open: 'Abrir ranking',
     lb_empty: 'Ainda sem pontuações. Seja o primeiro!',
+    watch_ad_chance: 'Ver anúncio: segunda chance',
+    boost_offer: 'Ver anúncio: raros ×{mul}, {min} min',
+    continue_btn: 'Continuar',
   },
   tr: {
     loading: 'Yükleniyor…',
@@ -286,6 +298,9 @@ export const STRINGS = {
     lb_native: 'Puanların platform sıralamasına gider',
     lb_open: 'Sıralamayı aç',
     lb_empty: 'Henüz skor yok. İlk sen ol!',
+    watch_ad_chance: 'Reklam izle: ikinci şans',
+    boost_offer: 'Reklam izle: nadir ×{mul}, {min} dk',
+    continue_btn: 'Devam',
   },
 };
 

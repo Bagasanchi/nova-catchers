@@ -102,7 +102,7 @@ test('canRewarded false -> showRewarded never called', async () => {
   const p = fakePlatform({ canRewarded: false });
   const st = await GameState.load(p);
   assert.equal(await st.requestSecondChance(escapedStruggle()), false);
-  assert.equal(await st.requestLureBoost(0), false);
+  assert.equal(await st.requestLureBoost(() => 0), false);
   assert.equal(p.rewardedCalls.length, 0);
 });
 
@@ -112,7 +112,7 @@ test('concurrent rewarded request returns false without calling showRewarded', a
     showRewarded(pl) { p.rewardedCalls.push(pl); return new Promise((r) => { release = r; }); },
   });
   const st = await GameState.load(p);
-  const first = st.requestLureBoost(0);
+  const first = st.requestLureBoost(() => 0);
   assert.equal(await st.requestSecondChance(escapedStruggle()), false);
   assert.equal(p.rewardedCalls.length, 1);
   release(true);
@@ -124,13 +124,36 @@ test('concurrent rewarded request returns false without calling showRewarded', a
 test('lure boost sets boostUntilMs only on reward', async () => {
   const p = fakePlatform({ rewardedResult: false });
   const st = await GameState.load(p);
-  assert.equal(await st.requestLureBoost(1000), false);
+  assert.equal(await st.requestLureBoost(() => 1000), false);
   assert.equal(st.isBoostActive(1000), false);
   p.rewardedResult = true;
-  assert.equal(await st.requestLureBoost(1000), true);
+  assert.equal(await st.requestLureBoost(() => 1000), true);
   assert.equal(st.boostUntilMs, 1000 + TUNING.spawn.boostDurationMs);
   assert.equal(st.isBoostActive(2000), true);
   assert.equal(st.isBoostActive(1000 + TUNING.spawn.boostDurationMs), false);
+});
+
+test('lure boost timer starts when the ad resolves, not when it was requested', async () => {
+  let clock = 1000;
+  let release;
+  const p = fakePlatform({
+    showRewarded(pl) { p.rewardedCalls.push(pl); return new Promise((r) => { release = r; }); },
+  });
+  const st = await GameState.load(p, { now: () => clock });
+  const req = st.requestLureBoost();
+  clock = 31000; // a 30 s ad
+  release(true);
+  assert.equal(await req, true);
+  assert.equal(st.boostUntilMs, 31000 + TUNING.spawn.boostDurationMs);
+});
+
+test('setSettings patches several settings with one write', async () => {
+  const p = fakePlatform();
+  const st = await GameState.load(p);
+  await st.setSettings({ music: false, sfx: false });
+  assert.equal(p.writes.length, 1);
+  assert.equal(st.save.settings.music, false);
+  assert.equal(st.save.settings.sfx, false);
 });
 
 test('flush: failure keeps pending, later success clears', async () => {

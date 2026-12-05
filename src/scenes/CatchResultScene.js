@@ -7,6 +7,8 @@ import { t } from '../i18n.js';
 const CARD_W = 360;
 const MIN_SHOW_MS = 450; // ignore taps right after it appears (the player was just holding)
 const GOLD = 0xffd23f;
+const CONTINUE_W = 210;
+const CONTINUE_H = 46;
 const PINK = 0xff2bd6;
 
 function starPoints(r) {
@@ -38,7 +40,8 @@ function drawStar(g, r, filled) {
 
 /**
  * The catch-result card, launched by Struggle above the Arena with { petId, glitched, arenaId, result },
- * where result is GameState.onCatch's { isNew, starsBefore, starsAfter, coins, points }. Tap to dismiss.
+ * where result is GameState.onCatch's { isNew, starsBefore, starsAfter, coins, points }. Closed by the Continue
+ * button, a tap anywhere, or Space / Enter.
  */
 export class CatchResultScene extends Phaser.Scene {
   constructor() {
@@ -69,7 +72,7 @@ export class CatchResultScene extends Phaser.Scene {
       // Enter dismisses too, unless the player tabbed to Share (then Enter presses Share).
       const focused = this.__neonFocus?.focused;
       if (e.key === 'Enter' && focused?.active && focused.visible) return;
-      if (e.key === ' ' || e.key === 'Escape' || e.key === 'Enter') this.dismiss();
+      if (e.key === ' ' || e.key === 'Enter') this.dismiss();
     };
     this.input.keyboard?.on('keydown', this.onKey);
 
@@ -164,8 +167,10 @@ export class CatchResultScene extends Phaser.Scene {
       c.add(this.shareBtn);
     }
 
-    this.tapText = neonText(this, 0, 0, t('tap_to_continue'), 15, 0x9ff5ff).setAlpha(0.8);
-    this.tweens.add({ targets: this.tapText, alpha: 0.35, duration: 800, yoyo: true, repeat: -1 });
+    // Visible close control (1.6.5); a tap anywhere also closes.
+    this.continueBtn = neonButton(this, 0, 0, t('continue_btn'), {
+      color: 0x9ff5ff, width: CONTINUE_W, height: CONTINUE_H, onClick: () => this.dismiss(),
+    });
   }
 
   onResize() {
@@ -174,12 +179,14 @@ export class CatchResultScene extends Phaser.Scene {
     this.dim.fillStyle(0x05031a, 0.72);
     this.dim.fillRect(0, 0, L.w, L.h);
     this.hitZone.setSize(L.w, L.h);
-    const tapH = 40;
-    this.cardScale = Math.min(1.15, (L.w * 0.9) / CARD_W, (L.h * 0.92 - tapH) / this.cardH);
-    const cy = L.cy - tapH / 2;
+    const btnScale = Math.min(1, (L.h * 0.12) / CONTINUE_H);
+    const btnH = CONTINUE_H * btnScale;
+    const gap = Math.max(6, L.h * 0.02);
+    this.cardScale = Math.min(1.15, (L.w * 0.9) / CARD_W, (L.h * 0.94 - btnH - gap) / this.cardH);
+    const cy = L.cy - (btnH + gap) / 2;
     this.card.setPosition(L.cx, cy);
     if (!this.tweens.isTweening(this.card)) this.card.setScale(this.cardScale);
-    this.tapText.setPosition(L.cx, cy + (this.cardH / 2) * this.cardScale + 24);
+    this.continueBtn.setScale(btnScale).setPosition(L.cx, cy + (this.cardH / 2) * this.cardScale + gap + btnH / 2);
   }
 
   update(_time, delta) {
@@ -205,7 +212,7 @@ export class CatchResultScene extends Phaser.Scene {
     this.sound_?.play('click');
     this.tweens.killTweensOf(this.card);
     this.tweens.add({
-      targets: [this.card, this.dim, this.tapText],
+      targets: [this.card, this.dim, this.continueBtn],
       alpha: 0,
       duration: 180,
       onComplete: () => this.scene.stop(),
