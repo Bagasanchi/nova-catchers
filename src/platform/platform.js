@@ -8,7 +8,7 @@ function normaliseLanguage(raw) {
   return m ? m[0] : 'en';
 }
 
-export async function createPlatform(bridge) {
+export async function createPlatform(bridge, { debug = false } = {}) {
   let live = null;
   if (bridge) {
     try {
@@ -69,7 +69,7 @@ export async function createPlatform(bridge) {
       if (live) safe(() => live.setGameLoadingProgress(pct));
     },
     gameReady() {
-      console.info(`[platform] game_ready at ${Math.round(performance.now())} ms${live ? '' : ' (fallback, not sent)'}`);
+      if (debug) console.info(`[platform] game_ready at ${Math.round(performance.now())} ms${live ? '' : ' (fallback, not sent)'}`);
       if (live) safe(() => live.platform.sendMessage('game_ready'));
     },
 

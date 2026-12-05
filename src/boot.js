@@ -14,13 +14,12 @@ import { createSound } from './audio/sound.js';
 
 async function start() {
   // Never throws: falls back to an in-memory platform if the Bridge is missing or fails.
-  const platform = await createPlatform(window.bridge ?? null);
+  const debug = new URLSearchParams(window.location.search).has('debug');
+  const platform = await createPlatform(window.bridge ?? null, { debug });
   setLang(platform.language);
   const state = await GameState.load(platform);
   // Unlocks on the first pointer/key input; follows platform audio + pause state.
   const sound = createSound(platform, state.save);
-  window.__sound = sound; // debug/QA hooks (headless verification of pause/mute)
-  window.__platform = platform;
 
   const game = new Phaser.Game({
     // ?canvas forces the Canvas renderer (QA: the art must not depend on WebGL).
@@ -40,7 +39,11 @@ async function start() {
       },
     },
   });
-  if (new URLSearchParams(window.location.search).has('debug')) window.__game = game; // QA only
+  if (debug) { // QA only: hooks for headless verification of pause/mute etc.
+    window.__game = game;
+    window.__sound = sound;
+    window.__platform = platform;
+  }
 }
 
 start();
