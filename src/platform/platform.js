@@ -8,7 +8,7 @@ function normaliseLanguage(raw) {
   return m ? m[0] : 'en';
 }
 
-export async function createPlatform(bridge, { debug = false } = {}) {
+export async function createPlatform(bridge, { debug = false, fakeAds = false } = {}) {
   let live = null;
   if (bridge) {
     try {
@@ -139,6 +139,13 @@ export async function createPlatform(bridge, { debug = false } = {}) {
   };
 
   let pending = null;
+
+  // QA only (boot.js passes it for ?debug&fakeads): rewarded ads "play" for 600 ms and always reward,
+  // so rewarded buttons can be laid out and exercised locally (mock Bridge or no Bridge).
+  if (fakeAds) {
+    platform.canRewarded = true;
+    platform.showRewarded = () => new Promise((resolve) => setTimeout(() => resolve(true), 600));
+  }
 
   if (live) {
     safe(() => live.platform.on(ev.AUDIO_STATE_CHANGED, (enabled) => {

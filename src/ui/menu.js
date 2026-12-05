@@ -1,7 +1,7 @@
 // Shared base + helpers for the menu scenes (Home, ArenaSelect, Upgrades, Collection, Leaderboard).
 import { arenaTextureKey, ARENA_TEX_SIZE } from '../art/arenaArt.js';
 import { layout, neonText, neonButton, FONT, hex } from './widgets.js';
-import { t } from '../i18n.js';
+import { t, getLang } from '../i18n.js';
 
 export const GOLD = 0xffd23f;
 export const PINK = 0xff2bd6;
@@ -13,7 +13,7 @@ const RESIZE_DEBOUNCE_MS = 80;
 
 /**
  * A full-screen menu. Subclasses implement build(L) and add everything to this.root (via this.put),
- * which is destroyed and rebuilt on resize. Optional onBack() is bound to Escape.
+ * which is destroyed and rebuilt on resize. onBack() is called by the header's Back button.
  */
 export class MenuScene extends Phaser.Scene {
   create(data) {
@@ -35,15 +35,10 @@ export class MenuScene extends Phaser.Scene {
       pending = this.time.delayedCall(RESIZE_DEBOUNCE_MS, () => this.rebuild());
     };
     this.scale.on('resize', this.onResize);
-    this.onKey = (e) => {
-      if (e.key === 'Escape' && this.onBack) this.onBack();
-    };
-    this.input.keyboard?.on('keydown', this.onKey);
     this.sound_?.startMusic('menu');
 
     this.events.once('shutdown', () => {
       this.scale.off('resize', this.onResize);
-      this.input.keyboard?.off('keydown', this.onKey);
       this.tweens.killAll();
     });
   }
@@ -151,7 +146,7 @@ export function chip(scene, x, y, kind, value) {
   c.add([g, ic, txt]);
   const h = 34;
   c.setValue = (v) => {
-    txt.setText(String(v));
+    txt.setText(typeof v === 'number' ? v.toLocaleString(getLang()) : String(v));
     const w = Math.max(84, Math.ceil(txt.width) + 50);
     c.chipW = w;
     g.clear();

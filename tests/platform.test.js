@@ -166,3 +166,11 @@ test('share and gameReady forward to bridge', async () => {
   assert.deepEqual(calls.share, ['rare_catch']);
   assert.equal(calls.ready, 1);
 });
+
+test('fakeAds (debug QA) forces rewarded support', async () => {
+  const off = await createPlatform(null);
+  assert.equal(off.canRewarded, false);
+  const p = await createPlatform(null, { debug: true, fakeAds: true });
+  assert.equal(p.canRewarded, true);
+  assert.equal(await p.showRewarded('lure_boost'), true);
+});
