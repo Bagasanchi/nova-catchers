@@ -75,31 +75,49 @@ test('star slots', () => {
   assert.deepEqual(starSlots(undefined), [false, false, false, false, false]);
 });
 
-// Balance guard for the Task 13 brief: a player who anticipates with ~120 ms reaction lag
-// catches a common almost always, while a legendary at strength 0 escapes more often than not.
-function botCatchRate(rarity, { strengthLevel = 0, reactionMs = 120, runs = 60 } = {}) {
-  const A = TUNING.struggle.markerAccel;
+// Balance (ruling R12). A bot holds iff the point where the marker would stop if released now is short of
+// the zone centre (plus a small lead in the zone's direction). 'perfect' = no reaction lag; 'human' =
+// 150 ms lag, a per-attempt aim bias and per-decision jitter (overshoot). Seeded, so deterministic.
+function botCatchRate(rarity, { glitched = false, strengthLevel = 0, human = false, runs = 200 } = {}) {
+  const T = TUNING.struggle;
   const step = 16;
-  const lagSteps = Math.round(reactionMs / step);
+  const lagMs = human ? 150 : 0;
+  const lagSteps = Math.round(lagMs / step);
   let caught = 0;
   for (let i = 0; i < runs; i++) {
-    const s = createStruggle({ rarity, strengthLevel, rng: createRng(1000 + i) });
+    const noise = createRng(9000 + i);
+    const s = createStruggle({ rarity, glitched, strengthLevel, rng: createRng(1000 + i) });
+    const bias = human ? (noise() - 0.5) * 0.06 : 0;
     const seen = [];
     while (!s.outcome) {
       seen.push({ m: s.marker, v: s.markerVel, z: s.zoneCenter, d: s.zoneDir });
       const o = seen[Math.max(0, seen.length - 1 - lagSteps)];
-      const lag = reactionMs / 1000;
+      const lag = lagMs / 1000;
       const m = o.m + o.v * lag;
-      const z = o.z + o.d * TUNING.struggle.zoneSpeed[rarity] * lag;
-      const stop = m + (o.v > 0 ? 1 : -1) * ((o.v * o.v) / (2 * A));
-      stepStruggle(s, step, stop < z + o.d * 0.05);
+      const z = o.z + o.d * T.zoneSpeed[rarity] * lag;
+      const stop = m + (o.v > 0 ? 1 : -1) * ((o.v * o.v) / (2 * T.markerAccel));
+      const jitter = human ? (noise() - 0.5) * 0.08 : 0;
+      stepStruggle(s, step, stop < z + o.d * 0.05 + bias + jitter);
     }
     if (s.outcome === 'caught') caught++;
   }
   return caught / runs;
 }
 
-test('balance: commons are catchable, legendaries usually escape at strength 0', () => {
-  assert.ok(botCatchRate('common') >= 0.9, 'common catch rate');
-  assert.ok(botCatchRate('legendary') < 0.5, 'legendary catch rate');
+const inBand = (v, lo, hi, label) => assert.ok(v >= lo && v <= hi, `${label}: ${v} not in [${lo}, ${hi}]`);
+
+test('balance (perfect play): common/rare near-certain, epic and legendary hard but winnable', () => {
+  inBand(botCatchRate('common'), 0.99, 1, 'common s0');
+  inBand(botCatchRate('rare'), 0.95, 1, 'rare s0');
+  inBand(botCatchRate('epic'), 0.68, 0.9, 'epic s0');              // target ~80%
+  inBand(botCatchRate('epic', { strengthLevel: 5 }), 0.88, 1, 'epic s5'); // target ~95%
+  inBand(botCatchRate('legendary'), 0.45, 0.68, 'legendary s0');   // target 50-60%
+  inBand(botCatchRate('legendary', { strengthLevel: 5 }), 0.7, 0.92, 'legendary s5'); // target ~80%
+  inBand(botCatchRate('legendary', { glitched: true }), 0.3, 0.55, 'glitched legendary s0'); // target 40-50%
+  inBand(botCatchRate('legendary', { glitched: true, strengthLevel: 5 }), 0.58, 0.82, 'glitched legendary s5'); // ~70%
+});
+
+test('balance (human-like play): commons easy, legendaries rare but possible', () => {
+  inBand(botCatchRate('common', { human: true }), 0.95, 1, 'human common');
+  inBand(botCatchRate('legendary', { human: true }), 0.02, 0.3, 'human legendary s0');
 });

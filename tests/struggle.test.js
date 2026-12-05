@@ -21,8 +21,8 @@ test('createStruggle initial state', () => {
 
 test('strength level 5 widens zone and cuts drain', () => {
   const s = make({ strengthLevel: 5 });
-  assert.ok(Math.abs(s.zoneWidth - 0.34 * 1.4) < 1e-9);
-  assert.ok(Math.abs(s.drain - 0.2 * 0.7) < 1e-9);
+  assert.ok(Math.abs(s.zoneWidth - 0.34 * 1.2) < 1e-9);
+  assert.ok(Math.abs(s.drain - 0.2 * 0.85) < 1e-9);
 });
 
 test('glitched shrinks zone and raises drain', () => {

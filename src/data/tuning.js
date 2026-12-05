@@ -23,12 +23,12 @@ export const TUNING = {
   },
   struggle: {
     timeLimitMs: 12000, startMeter: 0.3, fillPerSec: 0.35,
-    zoneWidth: { common: 0.34, rare: 0.26, epic: 0.2, legendary: 0.14 },   // fraction of bar
-    zoneSpeed: { common: 0.25, rare: 0.4, epic: 0.55, legendary: 0.75 },   // bar widths/s
-    zoneTurnChancePerSec: { common: 0.3, rare: 0.5, epic: 0.8, legendary: 1.2 },
-    drainPerSec: { common: 0.2, rare: 0.28, epic: 0.36, legendary: 0.45 },
+    zoneWidth: { common: 0.34, rare: 0.26, epic: 0.2, legendary: 0.16 },   // fraction of bar
+    zoneSpeed: { common: 0.25, rare: 0.4, epic: 0.55, legendary: 0.5 },   // bar widths/s
+    zoneTurnChancePerSec: { common: 0.3, rare: 0.5, epic: 0.8, legendary: 0.65 },
+    drainPerSec: { common: 0.2, rare: 0.28, epic: 0.36, legendary: 0.5 },
     glitchedZoneMul: 0.9, glitchedDrainMul: 1.1,
-    strengthZonePerLevel: 0.08, strengthDrainPerLevel: 0.06,  // zone *= 1+0.08s, drain *= 1-0.06s
+    strengthZonePerLevel: 0.04, strengthDrainPerLevel: 0.03,  // zone *= 1+0.04s, drain *= 1-0.03s (R12 balance)
     markerAccel: 3.2, markerMaxVel: 1.2,                      // bar widths/s^2, bar widths/s
     secondChanceMeter: 0.5,
   },
