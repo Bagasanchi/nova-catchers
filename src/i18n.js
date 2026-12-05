@@ -48,6 +48,8 @@ export const STRINGS = {
     tutorial_throw: 'Drag back and release to throw your net!',
     species_count: 'Species {n}/{total}',
     tutorial_struggle: 'Hold to push the marker right — keep it in the zone!',
+    no_thanks: 'No thanks',
+    tap_to_continue: 'Tap to continue',
   },
   ru: {
     loading: 'Загрузка…',
@@ -95,6 +97,8 @@ export const STRINGS = {
     tutorial_throw: 'Оттяни назад и отпусти, чтобы бросить сеть!',
     species_count: 'Виды {n}/{total}',
     tutorial_struggle: 'Удерживай, чтобы двигать маркер вправо — держи его в зоне!',
+    no_thanks: 'Нет, спасибо',
+    tap_to_continue: 'Нажми, чтобы продолжить',
   },
   es: {
     loading: 'Cargando…',
@@ -142,6 +146,8 @@ export const STRINGS = {
     tutorial_throw: '¡Arrastra hacia atrás y suelta para lanzar la red!',
     species_count: 'Especies {n}/{total}',
     tutorial_struggle: 'Mantén pulsado para mover el marcador a la derecha. ¡No salgas de la zona!',
+    no_thanks: 'No, gracias',
+    tap_to_continue: 'Toca para continuar',
   },
   pt: {
     loading: 'Carregando…',
@@ -189,6 +195,8 @@ export const STRINGS = {
     tutorial_throw: 'Arraste para trás e solte para lançar a rede!',
     species_count: 'Espécies {n}/{total}',
     tutorial_struggle: 'Segure para empurrar o marcador para a direita. Mantenha-o na zona!',
+    no_thanks: 'Não, obrigado',
+    tap_to_continue: 'Toque para continuar',
   },
   tr: {
     loading: 'Yükleniyor…',
@@ -236,6 +244,8 @@ export const STRINGS = {
     tutorial_throw: 'Geriye çekip bırak, ağını fırlat!',
     species_count: 'Türler {n}/{total}',
     tutorial_struggle: 'İşaretçiyi sağa itmek için basılı tut. Bölgede kalmaya çalış!',
+    no_thanks: 'Hayır, teşekkürler',
+    tap_to_continue: 'Devam etmek için dokun',
   },
 };
 

@@ -7,10 +7,9 @@ import { ARENAS } from '../data/arenas.js';
 import { TUNING } from '../data/tuning.js';
 import { petTextureKey, PET_TEX_SIZE } from '../art/petArt.js';
 import { arenaTextureKey, ARENA_TEX_SIZE } from '../art/arenaArt.js';
-import { layout, neonText, neonButton, FONT, hex } from '../ui/widgets.js';
+import { layout, neonText, neonButton, FONT, hex, RARITY_COLOR } from '../ui/widgets.js';
 import { t } from '../i18n.js';
 
-const RARITY_COLOR = { common: 0xb8c4d6, rare: 0x4fc3ff, epic: 0xc77dff, legendary: 0xffd23f, glitched: 0xff2bd6 };
 const NET_COLOR = 0x9ff5ff;
 const MAX_DT = 50; // ms; a long frame never teleports pets or the net
 const MIN_DRAG = 18; // px; shorter drags cancel the throw
@@ -399,9 +398,10 @@ export class ArenaScene extends Phaser.Scene {
     }
 
     const busy = !!this.net || this.struggling || this.leavingScene;
-    if (c.backEnabled !== !busy) {
-      c.backEnabled = !busy;
-      this.backBtn.setEnabled(!busy);
+    const canLeave = !busy && !this.boostPending && !this.isPaused();
+    if (c.backEnabled !== canLeave) {
+      c.backEnabled = canLeave;
+      this.backBtn.setEnabled(canLeave);
     }
     if (this.boostBtn.visible) {
       const now = Date.now();
@@ -438,7 +438,8 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   goBack() {
-    if (this.net || this.struggling || this.leavingScene) return;
+    // Not mid-throw/struggle, not while paused, and not while a boost ad request is still pending.
+    if (this.net || this.struggling || this.leavingScene || this.boostPending || this.isPaused()) return;
     this.leavingScene = true;
     this.sound_?.play('click');
     this.platform?.showInterstitial('arena_switch'); // natural pause: no net in flight, no struggle
@@ -536,6 +537,7 @@ export class ArenaScene extends Phaser.Scene {
       this.aim = { id: p.id, sx: p.x, sy: p.y, dx: 0, dy: 0 };
       this.aimHint.setVisible(false);
       this.loadedNet.setVisible(false);
+      this.setTutorialHandVisible(false); // the real aim preview replaces the demo hand
       this.drawAim();
     });
     this.input.on('pointermove', (p) => {
@@ -547,8 +549,10 @@ export class ArenaScene extends Phaser.Scene {
     const release = (p) => {
       if (!this.aim || p.id !== this.aim.id) return;
       const { dx, dy } = this.aim;
+      const throwing = Math.hypot(dx, dy) >= MIN_DRAG;
+      if (throwing) this.hideTutorial(); // before cancelAim, so the demo hand doesn't reappear
       this.cancelAim();
-      if (Math.hypot(dx, dy) >= MIN_DRAG) this.throwNet(dx, dy);
+      if (throwing) this.throwNet(dx, dy);
     };
     this.input.on('pointerup', release);
     this.input.on('pointerupoutside', release);
@@ -560,6 +564,14 @@ export class ArenaScene extends Phaser.Scene {
     const idle = !this.net && !this.struggling;
     this.loadedNet.setVisible(idle);
     this.aimHint.setVisible(idle && this.save.stats.throws < 3 && !this.tutorial);
+    this.setTutorialHandVisible(true); // aim cancelled without a throw: bring the demo back
+  }
+
+  setTutorialHandVisible(on) {
+    const tut = this.tutorial;
+    if (!tut) return;
+    tut.hand.setVisible(on);
+    tut.trail.setVisible(on);
   }
 
   drawAim() {
@@ -596,15 +608,20 @@ export class ArenaScene extends Phaser.Scene {
       const pt = pts[i];
       if (pt.y > this.screen.h || pt.x < 0 || pt.x > this.screen.w) break;
       const f = 1 - i / pts.length;
-      g.fillStyle(color, 0.2 + 0.25 * f);
-      g.fillCircle(pt.x, pt.y, 6 * f + 4);
-      g.fillStyle(0xffffff, 0.6 + 0.4 * f);
-      g.fillCircle(pt.x, pt.y, 2.8 * f + 2);
+      // Dark halo for contrast on bright arena art, then a coloured glow and a white core.
+      g.fillStyle(0x05031a, 0.45);
+      g.fillCircle(pt.x, pt.y, 4.2 * f + 4.5);
+      g.fillStyle(color, 0.35 + 0.35 * f);
+      g.fillCircle(pt.x, pt.y, 7 * f + 5);
+      g.fillStyle(0xffffff, 0.85 + 0.15 * f);
+      g.fillCircle(pt.x, pt.y, 3.4 * f + 2.6);
     }
     // Landing ring at the end of the preview shows the net size.
     const last = pts[pts.length - 1];
     const r = netRadius(this.save.upgrades.net);
-    g.lineStyle(2, color, 0.5);
+    g.lineStyle(6, color, 0.25);
+    g.strokeCircle(last.x, last.y, r);
+    g.lineStyle(2.5, color, 0.9);
     g.strokeCircle(last.x, last.y, r);
   }
 
@@ -702,6 +719,11 @@ export class ArenaScene extends Phaser.Scene {
   // Struggle handoff
   startStruggle(p) {
     if (!this.sys.isActive() || this.nettedPet !== p) return;
+    if (this.isPaused()) {
+      // Never open the struggle during a platform pause / hidden tab; try again once play resumes.
+      this.time.delayedCall(100, () => this.startStruggle(p));
+      return;
+    }
     if (!this.scene.manager.keys.Struggle) {
       this.fallbackCatch(p); // until Task 13
       return;
@@ -842,6 +864,7 @@ export class ArenaScene extends Phaser.Scene {
     const paused = this.isPaused();
     if (paused !== this.wasPaused) {
       this.wasPaused = paused;
+      this.time.paused = paused; // scene clock too: the hit -> struggle handoff waits for resume
       if (paused) {
         this.tweens.pauseAll();
         if (this.aim) this.cancelAim();

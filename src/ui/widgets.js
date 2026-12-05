@@ -4,6 +4,31 @@ export const FONT = '"Segoe UI", "Trebuchet MS", system-ui, -apple-system, Robot
 
 export const hex = (c) => `#${(c >>> 0).toString(16).padStart(6, '0').slice(-6)}`;
 
+/** Neon colour per rarity key (plus 'glitched'). */
+export const RARITY_COLOR = { common: 0xb8c4d6, rare: 0x4fc3ff, epic: 0xc77dff, legendary: 0xffd23f, glitched: 0xff2bd6 };
+
+/**
+ * A soft radial glow texture in one colour (canvas 2D, so it also works in the Canvas renderer, which has
+ * no tint). Returns the texture key; the texture is 128x128 and created once.
+ */
+export function glowTexture(scene, color) {
+  const key = `fx_glow_${hex(color).slice(1)}`;
+  if (scene.textures.exists(key)) return key;
+  const S = 128;
+  const tex = scene.textures.createCanvas(key, S, S);
+  const ctx = tex.getContext();
+  const rgba = (a) => `rgba(${(color >> 16) & 255},${(color >> 8) & 255},${color & 255},${a})`;
+  const g = ctx.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+  g.addColorStop(0, rgba(0.55));
+  g.addColorStop(0.35, rgba(0.3));
+  g.addColorStop(0.7, rgba(0.1));
+  g.addColorStop(1, rgba(0));
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, S, S);
+  tex.refresh();
+  return key;
+}
+
 /** Screen metrics. unit = min(w, h) / 100, so sizes scale with the short side. */
 export function layout(scene) {
   const w = scene.scale.width;
@@ -26,7 +51,7 @@ export function neonText(scene, x, y, str, size = 24, color = 0x9ff5ff) {
   return txt;
 }
 
-function mixWhite(c, t) {
+export function mixWhite(c, t) {
   const m = (s) => {
     const v = (c >> s) & 0xff;
     return Math.round(v + (255 - v) * t);
