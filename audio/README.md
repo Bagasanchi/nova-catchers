@@ -41,3 +41,29 @@ Drop the files below into this folder with exactly these names. Each one needs a
 
 `npm run pack` includes only `.mp3`/`.ogg` files from this folder and prints a warning listing any
 required file that is still missing.
+
+## Included files and credits
+
+All 16 files are made from recordings published under **CC0 1.0** (public domain, commercial use
+allowed, no attribution required — credited here anyway). They were converted to mp3 and
+loudness-normalised (music 64 kbps stereo, SFX 96 kbps mono); `legendary_spawn` layers two of them.
+Swap any file for one you like better — keep the same file name.
+
+| File | Source | Author | Link |
+|---|---|---|---|
+| `music_menu.mp3` | "Vintage Menu" | iamoneabe | https://opengameart.org/content/vintage-menu |
+| `music_ember.mp3` | "Space City" | MintoDog | https://opengameart.org/content/space-city |
+| `music_tide.mp3` | "Lost in the Snow Wave" | hatmix | https://opengameart.org/content/lost-in-the-snow-wave |
+| `music_storm.mp3` | "Synth Wave" | Pro Sensory | https://opengameart.org/content/synth-wave |
+| `music_void.mp3` | "synthwave_type" (synth_type_1) | G_P | https://opengameart.org/content/synthwavetype |
+| `throw.mp3` | Sci-Fi Sounds: laserRetro_000 | Kenney | https://opengameart.org/content/sci-fi-sounds |
+| `hit.mp3` | Sci-Fi Sounds: impactMetal_004 | Kenney | (same) |
+| `escape.mp3` | Sci-Fi Sounds: forceField_001 | Kenney | (same) |
+| `unlock.mp3` | Sci-Fi Sounds: doorOpen_001 | Kenney | (same) |
+| `legendary_spawn.mp3` | Interface Sounds: glass_004 + Sci-Fi Sounds: lowFrequency_explosion_001 | Kenney | (both) |
+| `miss.mp3` | Interface Sounds: drop_002 | Kenney | https://opengameart.org/content/interface-sounds |
+| `struggle_tick.mp3` | Interface Sounds: tick_004 | Kenney | (same) |
+| `catch.mp3` | Interface Sounds: confirmation_004 | Kenney | (same) |
+| `rare_spawn.mp3` | Interface Sounds: glass_004 | Kenney | (same) |
+| `star_up.mp3` | Interface Sounds: maximize_004 | Kenney | (same) |
+| `click.mp3` | Interface Sounds: click_001 | Kenney | (same) |
