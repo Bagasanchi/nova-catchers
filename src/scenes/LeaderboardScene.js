@@ -19,10 +19,11 @@ export class LeaderboardScene extends MenuScene {
     this.mode = leaderboardMode(this.platform?.leaderboardType);
     this.entries = null; // null = loading
     const flushed = this.state.flushLeaderboard();
-    if (this.mode === 'in_game') this.loadEntries(flushed);
+    this.loadId = (this.loadId ?? 0) + 1; // a stale load from an earlier visit must not render into this one
+    if (this.mode === 'in_game') this.loadEntries(flushed, this.loadId);
   }
 
-  async loadEntries(flushed) {
+  async loadEntries(flushed, id) {
     let rows = [];
     try {
       await flushed; // so the player's newest points are already on the board
@@ -30,7 +31,7 @@ export class LeaderboardScene extends MenuScene {
     } catch {
       rows = [];
     }
-    if (!this.sys.isActive()) return;
+    if (id !== this.loadId || !this.sys.isActive()) return;
     this.entries = rows;
     this.rebuild();
   }

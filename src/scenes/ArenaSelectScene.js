@@ -15,6 +15,10 @@ export class ArenaSelectScene extends MenuScene {
     super('ArenaSelect');
   }
 
+  init_() {
+    this.busy = false; // an unlock still in flight from an earlier visit must not block this one
+  }
+
   onBack() {
     this.go('Home', undefined, { interstitial: true });
   }

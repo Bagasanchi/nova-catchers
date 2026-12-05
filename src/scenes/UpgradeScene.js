@@ -38,6 +38,10 @@ export class UpgradeScene extends MenuScene {
     super('Upgrades');
   }
 
+  init_() {
+    this.busy = false; // a purchase still in flight from an earlier visit must not block this one
+  }
+
   onBack() {
     this.go('Home');
   }

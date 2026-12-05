@@ -66,7 +66,10 @@ export class CatchResultScene extends Phaser.Scene {
     });
     this.onKey = (e) => {
       if (e.repeat) return;
-      if (e.key === ' ' || e.key === 'Escape') this.dismiss();
+      // Enter dismisses too, unless the player tabbed to Share (then Enter presses Share).
+      const focused = this.__neonFocus?.focused;
+      if (e.key === 'Enter' && focused?.active && focused.visible) return;
+      if (e.key === ' ' || e.key === 'Escape' || e.key === 'Enter') this.dismiss();
     };
     this.input.keyboard?.on('keydown', this.onKey);
 

@@ -441,6 +441,7 @@ export class ArenaScene extends Phaser.Scene {
   goBack() {
     // Not mid-throw/struggle, not while paused, and not while a boost ad request is still pending.
     if (this.net || this.struggling || this.leavingScene || this.boostPending || this.isPaused()) return;
+    if (this.scene.isActive('Struggle') || this.scene.isActive('CatchResult')) return; // an overlay is still open
     this.leavingScene = true;
     this.sound_?.play('click');
     this.platform?.showInterstitial('arena_switch'); // natural pause: no net in flight, no struggle

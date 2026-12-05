@@ -1,4 +1,5 @@
 // Shared neon UI widgets. Glow uses stacked translucent strokes, never preFX, so it works in Canvas mode too.
+import { acceptsKeys } from '../logic/focus.js';
 
 export const FONT = '"Segoe UI", "Trebuchet MS", system-ui, -apple-system, Roboto, sans-serif';
 
@@ -108,7 +109,14 @@ function focusRegistry(scene) {
       if (first) reg.buttons.forEach((x) => x.setFocused(x === first));
     }
   };
+  // Ignore keys while an overlay scene above this one is running (e.g. Struggle / CatchResult over Arena).
+  const topmost = () => {
+    const mgr = scene.scene.manager;
+    const order = mgr.scenes.map((s) => s.sys.settings.key);
+    return acceptsKeys(order, (k) => !!mgr.getScene(k)?.sys.isActive(), scene.sys.settings.key);
+  };
   const onKey = (e) => {
+    if (!topmost()) return;
     if (e.key === 'Tab') {
       e.preventDefault?.();
       move(e.shiftKey ? -1 : 1);
