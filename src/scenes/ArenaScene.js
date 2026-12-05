@@ -38,6 +38,7 @@ export class ArenaScene extends Phaser.Scene {
   create(data) {
     this.arena = ARENAS.find((a) => a.id === data?.arenaId) ?? ARENAS[0];
     this.arenaId = this.arena.id;
+    this.registry.set('lastArena', this.arenaId); // ArenaSelect highlights it (not saved)
     this.platform = this.registry.get('platform');
     this.state = this.registry.get('state');
     this.sound_ = this.registry.get('sound');

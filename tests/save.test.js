@@ -42,3 +42,13 @@ test('round trip', () => {
   s.settings.music = false; s.stats.throws = 9;
   assert.deepEqual(parseSave(serializeSave(s)), s);
 });
+
+test('an already-parsed save object is accepted (Bridge mock storage returns objects)', () => {
+  const s = parseSave({ coins: 80, unlocked: 2, upgrades: { net: 1 }, caught: { ember_01: { n: 2, gn: 0 } } });
+  assert.equal(s.coins, 80);
+  assert.equal(s.unlocked, 2);
+  assert.equal(s.upgrades.net, 1);
+  assert.deepEqual(s.caught.ember_01, { n: 2, gn: 0 });
+  assert.equal(parseSave([1, 2]).coins, 0);
+  assert.equal(parseSave(42).coins, 0);
+});

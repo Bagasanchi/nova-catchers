@@ -102,6 +102,10 @@ function focusRegistry(scene) {
     if (b && b.active && b.visible && b.enabled) {
       e?.preventDefault?.();
       b.trigger();
+    } else {
+      // Nothing focused yet: the first Enter focuses the scene's first enabled button (a second Enter presses it).
+      const first = live()[0];
+      if (first) reg.buttons.forEach((x) => x.setFocused(x === first));
     }
   };
   const onKey = (e) => {
@@ -128,7 +132,18 @@ export function neonButton(scene, x, y, label, { color = 0x2bd4ff, width = 220, 
   const h = height ?? Math.max(44, Math.round(width * 0.24));
   const c = scene.add.container(x, y);
   const g = scene.add.graphics();
-  const txt = neonText(scene, 0, 0, label, Math.round(h * 0.4), color);
+  const baseSize = Math.round(h * 0.4);
+  const txt = neonText(scene, 0, 0, label, baseSize, color);
+  // Long (translated) labels shrink to fit inside the pill instead of overflowing it.
+  const fit = () => {
+    let size = baseSize;
+    txt.setFontSize(size);
+    while (size > 10 && txt.width - txt.padding.left - txt.padding.right > width - h * 0.5) {
+      size -= 1;
+      txt.setFontSize(size);
+    }
+  };
+  fit();
   c.add([g, txt]);
   c.setSize(width, h);
   c.enabled = true;
@@ -168,6 +183,7 @@ export function neonButton(scene, x, y, label, { color = 0x2bd4ff, width = 220, 
   };
   c.setLabel = (text) => {
     txt.setText(text);
+    fit();
     return c;
   };
   c.setEnabled = (on) => {

@@ -69,6 +69,7 @@ export async function createPlatform(bridge) {
       if (live) safe(() => live.setGameLoadingProgress(pct));
     },
     gameReady() {
+      console.info(`[platform] game_ready at ${Math.round(performance.now())} ms${live ? '' : ' (fallback, not sent)'}`);
       if (live) safe(() => live.platform.sendMessage('game_ready'));
     },
 

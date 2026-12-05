@@ -32,12 +32,13 @@ function clampInt(v, min, max, fallback) {
   return Math.min(max, Math.max(min, Math.floor(v)));
 }
 
-// Never throws: corrupt, partial or old saves are merged onto defaults.
+// Never throws: corrupt, partial or old saves are merged onto defaults. Accepts the JSON string or an
+// already-parsed object (the Bridge's local mock storage hands back parsed JSON).
 export function parseSave(json) {
   const save = defaultSave();
   let raw;
   try {
-    raw = typeof json === 'string' ? JSON.parse(json) : null;
+    raw = typeof json === 'string' ? JSON.parse(json) : json;
   } catch {
     return save;
   }
