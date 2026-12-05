@@ -16,7 +16,7 @@
         { "id": "catch_points", "isMain": true }
     ],
     "saas": {
-        "publicToken": "REPLACE_WITH_SAAS_PUBLIC_TOKEN",
+        "publicToken": "cmxaej7rk11fqil0hfdnd8elj",
         "leaderboards": {
             "platforms": ["playgama", "qa_tool"]
         }
