@@ -52,6 +52,7 @@ export function isFirstStruggle(stats) {
 
 /** The headline badge on the result card: a new species beats a star-up. */
 export function resultBadge(result) {
+  if (result?.bounty) return 'bounty_claimed';
   if (result?.isNew) return 'new_pet';
   if (result?.starsAfter > result?.starsBefore) return 'star_up';
   return null;

@@ -44,4 +44,5 @@ export const TUNING = {
   },
   arenas: { unlock: [null, { coins: 1500, species: 5 }, { coins: 6000, species: 5 }, { coins: 20000, species: 5 }] },
   leaderboard: { flushEveryMs: 60000 },
+  bounty: { coinMul: 3, rarities: ['common', 'rare'] },  // daily featured pet: first catch of the day pays coins x3
 };

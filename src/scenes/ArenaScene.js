@@ -87,6 +87,14 @@ export class ArenaScene extends Phaser.Scene {
     });
     this.sound_?.startMusic(this.arenaId);
 
+    // Point players at today's bounty when it lives in this arena (not over the first-time tutorial).
+    const bounty = this.state.bounty();
+    if (!bounty.claimed && bounty.pet.arena === this.arenaId && !this.tutorial) {
+      this.time.delayedCall(700, () => {
+        if (this.sys.isActive()) this.showBanner(t('bounty_today', { name: bounty.pet.name, mul: TUNING.bounty.coinMul }), 0xffd23f);
+      });
+    }
+
     this.events.once('shutdown', () => {
       this.scale.off('resize', this.onResize, this);
       this.unbindPause();

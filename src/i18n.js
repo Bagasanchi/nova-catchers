@@ -3,6 +3,10 @@
 
 export const STRINGS = {
   en: {
+    bounty_today: "Today's bounty: {name} · coins ×{mul}",
+    bounty_claimed: 'Bounty claimed!',
+    bounty_card: 'Bounty: {name}',
+    bounty_done: 'Bounty done',
     loading: 'Loading…',
     loading_complete: 'Loading complete',
     play: 'Play',
@@ -63,6 +67,10 @@ export const STRINGS = {
     continue_btn: 'Continue',
   },
   ru: {
+    bounty_today: 'Награда дня: {name} · монеты ×{mul}',
+    bounty_claimed: 'Награда получена!',
+    bounty_card: 'Награда: {name}',
+    bounty_done: 'Награда получена',
     loading: 'Загрузка…',
     loading_complete: 'Загрузка завершена',
     play: 'Играть',
@@ -123,6 +131,10 @@ export const STRINGS = {
     continue_btn: 'Дальше',
   },
   es: {
+    bounty_today: 'Recompensa del día: {name} · monedas ×{mul}',
+    bounty_claimed: '¡Recompensa cobrada!',
+    bounty_card: 'Recompensa: {name}',
+    bounty_done: 'Recompensa cobrada',
     loading: 'Cargando…',
     loading_complete: 'Carga completa',
     play: 'Jugar',
@@ -183,6 +195,10 @@ export const STRINGS = {
     continue_btn: 'Continuar',
   },
   pt: {
+    bounty_today: 'Recompensa do dia: {name} · moedas ×{mul}',
+    bounty_claimed: 'Recompensa coletada!',
+    bounty_card: 'Recompensa: {name}',
+    bounty_done: 'Recompensa coletada',
     loading: 'Carregando…',
     loading_complete: 'Carregamento concluído',
     play: 'Jogar',
@@ -243,6 +259,10 @@ export const STRINGS = {
     continue_btn: 'Continuar',
   },
   tr: {
+    bounty_today: 'Günün ödülü: {name} · altın ×{mul}',
+    bounty_claimed: 'Ödül alındı!',
+    bounty_card: 'Ödül: {name}',
+    bounty_done: 'Ödül alındı',
     loading: 'Yükleniyor…',
     loading_complete: 'Yükleme tamamlandı',
     play: 'Oyna',

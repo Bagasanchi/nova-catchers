@@ -3,6 +3,7 @@ import { recordCatch } from '../logic/collection.js';
 import { catchReward, buyUpgrade, unlockArena } from '../logic/economy.js';
 import { applySecondChance } from '../logic/struggle.js';
 import { getPet } from '../data/pets.js';
+import { bountyStatus, claimBounty, dayKey } from '../logic/bounty.js';
 import { TUNING } from '../data/tuning.js';
 
 // Game service: owns the save, applies rules, talks to the Platform. No Phaser imports.
@@ -28,13 +29,21 @@ export class GameState {
 
   async onCatch(petId, glitched) {
     const { isNew, starsBefore, starsAfter } = recordCatch(this.save, petId, glitched);
-    const { coins, points } = catchReward(getPet(petId), glitched, { isNew, stars: starsAfter });
+    const reward = catchReward(getPet(petId), glitched, { isNew, stars: starsAfter });
+    const bountyMul = claimBounty(this.save, petId, dayKey(this.now()));
+    const coins = reward.coins * bountyMul;
+    const { points } = reward;
     this.save.coins += coins;
     this.save.points += points;
     this.save.pendingPoints += points;
     this.save.stats.catches += 1;
     await this.persist();
-    return { isNew, starsBefore, starsAfter, coins, points };
+    return { isNew, starsBefore, starsAfter, coins, points, bounty: bountyMul > 1 };
+  }
+
+  /** Today's daily bounty: { pet, claimed }. */
+  bounty() {
+    return bountyStatus(this.save, dayKey(this.now()));
   }
 
   async onEscape() {

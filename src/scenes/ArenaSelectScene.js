@@ -110,7 +110,14 @@ export class ArenaSelectScene extends MenuScene {
     const infoY = (nameY + name.height / 2 + btnY - bh / 2) / 2;
 
     if (card.unlocked) {
-      c.add(label(this, 0, infoY, t('species_count', { n: card.species, total: card.speciesTotal }), small, 0xd8def8));
+      const bounty = this.state?.bounty?.();
+      const hasBounty = bounty && bounty.pet.arena === arena.id;
+      const speciesY = hasBounty ? infoY - small * 0.75 : infoY;
+      c.add(label(this, 0, speciesY, t('species_count', { n: card.species, total: card.speciesTotal }), small, 0xd8def8));
+      if (hasBounty) {
+        const txt = bounty.claimed ? t('bounty_done') : t('bounty_card', { name: bounty.pet.name });
+        c.add(label(this, 0, infoY + small * 0.75, txt, small, bounty.claimed ? 0x8a90b8 : GOLD, { wrap: w - 16 }));
+      }
       const btn = neonButton(this, 0, btnY, t('play'), {
         color: selected ? GOLD : color, width: w * 0.78, height: bh, icon: playIcon, onClick: () => this.enter(card.id),
       });

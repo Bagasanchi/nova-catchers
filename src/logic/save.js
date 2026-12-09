@@ -18,6 +18,7 @@ export function defaultSave() {
     caught: {},
     settings: { music: true, sfx: true },
     stats: { throws: 0, catches: 0, escapes: 0 },
+    bountyDay: '', // local day (YYYY-MM-DD) the daily bounty was last claimed
   };
 }
 
@@ -64,6 +65,7 @@ export function parseSave(json) {
     if (typeof raw.settings.music === 'boolean') save.settings.music = raw.settings.music;
     if (typeof raw.settings.sfx === 'boolean') save.settings.sfx = raw.settings.sfx;
   }
+  if (typeof raw.bountyDay === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.bountyDay)) save.bountyDay = raw.bountyDay;
   if (isObj(raw.stats)) {
     for (const k of STAT_KEYS) save.stats[k] = count(raw.stats[k]);
   }
